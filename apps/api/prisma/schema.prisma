@@ -1,0 +1,570 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum TenantStatus {
+  trial
+  active
+  suspended
+}
+
+enum UserRole {
+  owner
+  professional
+  reception
+}
+
+enum PrepayDiscountMode {
+  inherit
+  custom
+  none
+}
+
+enum LateCancelPolicy {
+  retain_full
+  retain_partial
+  refund
+}
+
+enum CommissionBase {
+  gross_after_discount
+  net_after_fees
+}
+
+enum PromotionKind {
+  service_price
+  combo
+}
+
+enum AppointmentStatus {
+  hold
+  confirmed
+  in_progress
+  completed
+  no_show
+  cancelled
+  expired
+}
+
+enum AppointmentFinancialStatus {
+  unpaid
+  partially_paid
+  pending_review
+  paid
+  partially_refunded
+  refunded
+}
+
+enum AppointmentSource {
+  web
+  whatsapp_bot
+  manual
+  walk_in
+}
+
+enum PaymentMode {
+  prepaid_full
+  deposit
+  on_site
+}
+
+enum PaymentMethod {
+  pix
+  credit_card
+  debit_card
+  cash
+  other
+}
+
+enum PaymentChannel {
+  online_psp
+  balcao_psp_pix
+  pos_integrated
+  pos_manual
+  manual_direct_pix
+  cash_register
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+  expired
+  refunded
+  partially_refunded
+}
+
+enum ReconciliationStatus {
+  auto_reconciled
+  pending_review
+  reconciled
+  divergent
+}
+
+enum FeeSource {
+  none
+  provider_actual
+  estimated_profile
+  manual_override
+}
+
+enum PosIntegrationMode {
+  manual
+  cloud_integrated
+}
+
+enum PosIntentStatus {
+  created
+  sent_to_terminal
+  processing
+  approved
+  declined
+  cancelled
+  timed_out
+}
+
+enum PixKeyType {
+  cnpj
+  cpf
+  email
+  phone
+  random
+}
+
+enum CashSessionStatus {
+  open
+  closed
+}
+
+enum CashMovementType {
+  supply
+  withdrawal
+  cash_out_refund
+}
+
+// ============================================================================
+// PLATAFORMA & ACESSO
+// ============================================================================
+
+model Tenant {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String       @unique
+  status      TenantStatus @default(trial)
+  timezone    String       @default("America/Maceio")
+  trialEndsAt DateTime?    @map("trial_ends_at") @db.Timestamptz()
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz()
+
+  profile              TenantProfile?
+  settings             TenantSettings?
+  users                User[]
+  services             Service[]
+  professionals        Professional[]
+  customers            Customer[]
+  appointments         Appointment[]
+  posTerminals         PosTerminal[]
+  externalBankAccounts ExternalBankAccount[]
+  cashSessions         CashSession[]
+  payments             Payment[]
+
+  @@map("tenants")
+}
+
+model TenantProfile {
+  tenantId       String   @id @map("tenant_id") @db.Uuid
+  description    String?
+  address        String?
+  city           String?
+  state          String?
+  postalCode     String?  @map("postal_code")
+  latitude       Decimal? @db.Decimal(10, 7)
+  longitude      Decimal? @db.Decimal(10, 7)
+  whatsappNumber String?  @map("whatsapp_number")
+  instagramUrl   String?  @map("instagram_url")
+  otherLinks     Json?    @map("other_links")
+  openingHours   Json?    @map("opening_hours")
+  logoUrl        String?  @map("logo_url")
+  coverUrl       String?  @map("cover_url")
+  gallery        Json?
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_profiles")
+}
+
+model TenantSettings {
+  tenantId                     String           @id @map("tenant_id") @db.Uuid
+  defaultPrepayDiscountPercent Decimal          @default(0) @map("default_prepay_discount_percent") @db.Decimal(5, 2)
+  prepayDiscountMethods        String[]         @default(["pix"]) @map("prepay_discount_methods")
+  prepayDiscountPixPercent     Decimal?         @map("prepay_discount_pix_percent") @db.Decimal(5, 2)
+  holdMinutes                  Int              @default(10) @map("hold_minutes")
+  counterPixExpiresMinutes     Int              @default(15) @map("counter_pix_expires_minutes")
+  minNoticeMinutes             Int              @default(30) @map("min_notice_minutes")
+  maxAdvanceDays               Int              @default(30) @map("max_advance_days")
+  cancelDeadlineHours          Int              @default(4) @map("cancel_deadline_hours")
+  lateCancelPolicy             LateCancelPolicy @default(retain_full) @map("late_cancel_policy")
+  requirePaymentToComplete     Boolean          @default(false) @map("require_payment_to_complete")
+  commissionBase               CommissionBase   @default(gross_after_discount) @map("commission_base")
+  marginAlertPercent           Decimal?         @map("margin_alert_percent") @db.Decimal(5, 2)
+  updatedAt                    DateTime         @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_settings")
+}
+
+model User {
+  id                  String   @id @default(uuid()) @db.Uuid
+  tenantId            String   @map("tenant_id") @db.Uuid
+  email               String
+  passwordHash        String   @map("password_hash")
+  role                UserRole
+  professionalId      String?  @map("professional_id") @db.Uuid
+  canRegisterPayments Boolean  @default(true) @map("can_register_payments")
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, email])
+  @@map("users")
+}
+
+// ============================================================================
+// CATÁLOGO, EQUIPE E CLIENTES
+// ============================================================================
+
+model Service {
+  id                    String             @id @default(uuid()) @db.Uuid
+  tenantId              String             @map("tenant_id") @db.Uuid
+  name                  String
+  description           String?
+  category              String?
+  durationMin           Int                @map("duration_min")
+  priceCents            Int                @map("price_cents")
+  prepayDiscountMode    PrepayDiscountMode @default(inherit) @map("prepay_discount_mode")
+  prepayDiscountPercent Decimal?           @map("prepay_discount_percent") @db.Decimal(5, 2)
+  active                Boolean            @default(true)
+  sortOrder             Int                @default(0) @map("sort_order")
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, active])
+  @@map("services")
+}
+
+model Professional {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  bio       String?
+  photoUrl  String?  @map("photo_url")
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@index([tenantId, active])
+  @@map("professionals")
+}
+
+model Customer {
+  id            String    @id @default(uuid()) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  name          String
+  phoneE164     String    @map("phone_e164")
+  email         String?
+  birthday      DateTime? @db.Date
+  notes         String?
+  whatsappOptIn Boolean   @default(false) @map("whatsapp_opt_in")
+  optInAt       DateTime? @map("opt_in_at") @db.Timestamptz()
+  optOutAt      DateTime? @map("opt_out_at") @db.Timestamptz()
+  optInSource   String?   @map("opt_in_source")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@unique([tenantId, phoneE164])
+  @@map("customers")
+}
+
+// ============================================================================
+// AGENDAMENTOS E COMANDA
+// ============================================================================
+
+model Appointment {
+  id                   String                     @id @default(uuid()) @db.Uuid
+  tenantId             String                     @map("tenant_id") @db.Uuid
+  customerId           String?                    @map("customer_id") @db.Uuid
+  professionalId       String                     @map("professional_id") @db.Uuid
+  startsAt             DateTime                   @map("starts_at") @db.Timestamptz()
+  endsAt               DateTime                   @map("ends_at") @db.Timestamptz()
+  status               AppointmentStatus          @default(confirmed)
+  financialStatus      AppointmentFinancialStatus @default(unpaid) @map("financial_status")
+  source               AppointmentSource          @default(web)
+  paymentMode          PaymentMode                @default(on_site) @map("payment_mode")
+  totalGrossCents      Int                        @map("total_gross_cents")
+  totalDiscountCents   Int                        @default(0) @map("total_discount_cents")
+  manualDiscountCents  Int                        @default(0) @map("manual_discount_cents")
+  manualDiscountReason String?                    @map("manual_discount_reason")
+  totalNetCents        Int                        @map("total_net_cents")
+  paidTotalCents       Int                        @default(0) @map("paid_total_cents")
+  holdExpiresAt        DateTime?                  @map("hold_expires_at") @db.Timestamptz()
+  cancelledAt          DateTime?                  @map("cancelled_at") @db.Timestamptz()
+  cancelReason         String?                    @map("cancel_reason")
+  createdAt            DateTime                   @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt            DateTime                   @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant       Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer     Customer?         @relation(fields: [customerId], references: [id])
+  professional Professional      @relation(fields: [professionalId], references: [id])
+  items        AppointmentItem[]
+  payments     Payment[]
+
+  @@index([tenantId, startsAt])
+  @@index([tenantId, status])
+  @@index([tenantId, financialStatus])
+  @@map("appointments")
+}
+
+model AppointmentItem {
+  id                    String   @id @default(uuid()) @db.Uuid
+  tenantId              String   @map("tenant_id") @db.Uuid
+  appointmentId         String   @map("appointment_id") @db.Uuid
+  serviceId             String   @map("service_id") @db.Uuid
+  serviceName           String   @map("service_name")
+  durationMin           Int      @map("duration_min")
+  isExtra               Boolean  @default(false) @map("is_extra")
+  priceGrossCents       Int      @map("price_gross_cents")
+  promotionId           String?  @map("promotion_id") @db.Uuid
+  priceAfterPromoCents  Int      @map("price_after_promo_cents")
+  discountCents         Int      @default(0) @map("discount_cents")
+  discountPercent       Decimal  @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  priceNetCents         Int      @map("price_net_cents")
+  discountSkippedReason String?  @map("discount_skipped_reason")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, appointmentId])
+  @@map("appointment_items")
+}
+
+// ============================================================================
+// MAQUINETAS (POS), CONTAS EXTERNAS (PIX AVULSO) E CAIXA DIÁRIO
+// ============================================================================
+
+model PosTerminal {
+  id                 String             @id @default(uuid()) @db.Uuid
+  tenantId           String             @map("tenant_id") @db.Uuid
+  name               String
+  acquirer           String
+  integrationMode    PosIntegrationMode @default(manual) @map("integration_mode")
+  providerKey        String?            @map("provider_key")
+  externalTerminalId String?            @map("external_terminal_id")
+  serialNumber       String?            @map("serial_number")
+  active             Boolean            @default(true)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  feeRules PosFeeRule[]
+  payments Payment[]
+
+  @@index([tenantId, active])
+  @@map("pos_terminals")
+}
+
+model PosFeeRule {
+  id             String        @id @default(uuid()) @db.Uuid
+  tenantId       String        @map("tenant_id") @db.Uuid
+  posTerminalId  String        @map("pos_terminal_id") @db.Uuid
+  method         PaymentMethod
+  installments   Int           @default(1)
+  feePercent     Decimal       @map("fee_percent") @db.Decimal(5, 2)
+  fixedFeeCents  Int           @default(0) @map("fixed_fee_cents")
+  settlementDays Int           @default(1) @map("settlement_days")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz()
+
+  posTerminal PosTerminal @relation(fields: [posTerminalId], references: [id], onDelete: Cascade)
+
+  @@unique([posTerminalId, method, installments])
+  @@map("pos_fee_rules")
+}
+
+model ExternalBankAccount {
+  id           String     @id @default(uuid()) @db.Uuid
+  tenantId     String     @map("tenant_id") @db.Uuid
+  label        String
+  bankName     String     @map("bank_name")
+  pixKeyType   PixKeyType @map("pix_key_type")
+  pixKeyMasked String     @map("pix_key_masked")
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([tenantId, active])
+  @@map("external_bank_accounts")
+}
+
+model CashSession {
+  id                  String            @id @default(uuid()) @db.Uuid
+  tenantId            String            @map("tenant_id") @db.Uuid
+  openedByUserId      String            @map("opened_by_user_id") @db.Uuid
+  closedByUserId      String?           @map("closed_by_user_id") @db.Uuid
+  status              CashSessionStatus @default(open)
+  openedAt            DateTime          @default(now()) @map("opened_at") @db.Timestamptz()
+  closedAt            DateTime?         @map("closed_at") @db.Timestamptz()
+  openingFloatCents   Int               @map("opening_float_cents")
+  expectedCashCents   Int?              @map("expected_cash_cents")
+  countedCashCents    Int?              @map("counted_cash_cents")
+  cashDifferenceCents Int?              @map("cash_difference_cents")
+  summarySnapshot     Json?             @map("summary_snapshot")
+  notes               String?
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  movements CashMovement[]
+  payments  Payment[]
+
+  @@index([tenantId, status])
+  @@map("cash_sessions")
+}
+
+model CashMovement {
+  id            String           @id @default(uuid()) @db.Uuid
+  tenantId      String           @map("tenant_id") @db.Uuid
+  cashSessionId String           @map("cash_session_id") @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  type          CashMovementType
+  amountCents   Int              @map("amount_cents")
+  reason        String
+  paymentId     String?          @map("payment_id") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+
+  cashSession CashSession @relation(fields: [cashSessionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, cashSessionId])
+  @@map("cash_movements")
+}
+
+// ============================================================================
+// PAGAMENTOS, SMART POS INTENTS, WEBHOOKS E AUDITORIA
+// ============================================================================
+
+model Payment {
+  id                   String               @id @default(uuid()) @db.Uuid
+  tenantId             String               @map("tenant_id") @db.Uuid
+  appointmentId        String               @map("appointment_id") @db.Uuid
+  method               PaymentMethod
+  channel              PaymentChannel
+  status               PaymentStatus        @default(pending)
+  reconciliationStatus ReconciliationStatus @default(pending_review) @map("reconciliation_status")
+  installments         Int                  @default(1)
+  grossCents           Int                  @map("gross_cents")
+  pspFeeCents          Int                  @default(0) @map("psp_fee_cents")
+  feeSource            FeeSource            @default(none) @map("fee_source")
+  platformFeeCents     Int                  @default(0) @map("platform_fee_cents")
+  netCents             Int                  @map("net_cents")
+  cashTenderedCents    Int?                 @map("cash_tendered_cents")
+  cashChangeCents      Int?                 @map("cash_change_cents")
+  posTerminalId        String?              @map("pos_terminal_id") @db.Uuid
+  externalAccountId    String?              @map("external_account_id") @db.Uuid
+  cashSessionId        String?              @map("cash_session_id") @db.Uuid
+  recordedByUserId     String?              @map("recorded_by_user_id") @db.Uuid
+  reconciledByUserId   String?              @map("reconciled_by_user_id") @db.Uuid
+  reconciledAt         DateTime?            @map("reconciled_at") @db.Timestamptz()
+  reconciliationNotes  String?              @map("reconciliation_notes")
+  nsuAuthCode          String?              @map("nsu_auth_code")
+  receiptUrl           String?              @map("receipt_url")
+  provider             String?
+  providerPaymentId    String?              @unique @map("provider_payment_id")
+  idempotencyKey       String               @unique @map("idempotency_key")
+  paidAt               DateTime?            @map("paid_at") @db.Timestamptz()
+  expiresAt            DateTime?            @map("expires_at") @db.Timestamptz()
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt            DateTime             @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant          Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment     Appointment          @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  posTerminal     PosTerminal?         @relation(fields: [posTerminalId], references: [id])
+  externalAccount ExternalBankAccount? @relation(fields: [externalAccountId], references: [id])
+  cashSession     CashSession?         @relation(fields: [cashSessionId], references: [id])
+
+  @@index([tenantId, appointmentId])
+  @@index([tenantId, reconciliationStatus])
+  @@index([tenantId, paidAt])
+  @@map("payments")
+}
+
+model PosPaymentIntent {
+  id               String          @id @default(uuid()) @db.Uuid
+  tenantId         String          @map("tenant_id") @db.Uuid
+  appointmentId    String          @map("appointment_id") @db.Uuid
+  paymentId        String          @map("payment_id") @db.Uuid
+  posTerminalId    String          @map("pos_terminal_id") @db.Uuid
+  providerKey      String          @map("provider_key")
+  providerIntentId String          @unique @map("provider_intent_id")
+  amountCents      Int             @map("amount_cents")
+  method           PaymentMethod
+  installments     Int             @default(1)
+  status           PosIntentStatus @default(created)
+  idempotencyKey   String          @unique @map("idempotency_key")
+  expiresAt        DateTime        @map("expires_at") @db.Timestamptz()
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@index([tenantId, posTerminalId, status])
+  @@map("pos_payment_intents")
+}
+
+model WebhookEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  provider    String
+  eventId     String    @map("event_id")
+  payload     Json
+  receivedAt  DateTime  @default(now()) @map("received_at") @db.Timestamptz()
+  processedAt DateTime? @map("processed_at") @db.Timestamptz()
+  status      String    @default("received")
+
+  @@unique([provider, eventId])
+  @@map("webhook_events")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  action    String
+  entity    String
+  entityId  String   @map("entity_id") @db.Uuid
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@index([tenantId, entity, entityId])
+  @@index([tenantId, createdAt])
+  @@map("audit_logs")
+}
