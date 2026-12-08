@@ -14,7 +14,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test src/pricing/pricing-engine.spec.ts"
+    "test": "node --test src/pricing/calculate-quote.spec.ts"
   },
   "devDependencies": {
     "typescript": "^5.8.2"

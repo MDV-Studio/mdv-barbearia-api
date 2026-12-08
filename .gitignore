@@ -1,30 +1,89 @@
+# ============================================================================
 # Dependencies
+# ============================================================================
 node_modules/
 .pnp
-.pnp.js
+.pnp.*
+.yarn/cache/
+.yarn/install-state.gz
 
-# Builds & caches
+# ============================================================================
+# Builds, Caches & TypeScript (Turborepo / Next.js / NestJS)
+# ============================================================================
 .turbo/
 .next/
 out/
 dist/
 build/
+.nest/
+.swc/
+.cache/
+.eslintcache
 *.tsbuildinfo
 
-# Env files
+# ============================================================================
+# Environment Variables & Cryptographic Secrets (JWT RS256 / TLS / AES)
+# ============================================================================
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
 
-# Logs & coverage
+# ============================================================================
+# Local Development Only (AI Agents, Rules, Specs & Local Docker Compose)
+# ============================================================================
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.agents/
+.claude/
+.cursor/
+.gemini/
+.windsurf/
+specs/
+docker-compose.yml
+docker-compose.*.yml
+compose.yml
+compose.*.yml
+
+# ============================================================================
+# Local Database & Storage Artifacts
+# ============================================================================
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+dump.rdb
+
+# ============================================================================
+# Logs, Tests & Coverage
+# ============================================================================
+logs/
+*.log
 npm-debug.log*
 yarn-debug.log*
+yarn-error.log*
 pnpm-debug.log*
+lerna-debug.log*
 coverage/
+.nyc_output/
+junit.xml
 
-# OS / IDE
+# ============================================================================
+# OS, Temp Files & IDEs
+# ============================================================================
 .DS_Store
+._*
 Thumbs.db
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
+Desktop.ini
+*.tmp
+*.bak
+*.swp
+*~
+.vscode/
+.idea/
+*.iml
