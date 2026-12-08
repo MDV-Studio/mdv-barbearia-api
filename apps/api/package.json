@@ -1,5 +1,5 @@
 {
-  "name": "@barber-saas/api",
+  "name": "@mdv-barbearia-api/api",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -13,7 +13,7 @@
     "prisma:migrate": "prisma migrate dev"
   },
   "dependencies": {
-    "@barber-saas/shared": "*",
+    "@mdv-barbearia-api/shared": "*",
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.0",
     "@nestjs/core": "^11.0.0",

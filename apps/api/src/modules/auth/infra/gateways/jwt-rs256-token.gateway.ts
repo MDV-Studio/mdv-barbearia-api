@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { UserRole } from '@barber-saas/shared';
+import { UserRole } from '@mdv-barbearia-api/shared';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as jwt from 'jsonwebtoken';
@@ -38,12 +38,15 @@ export class JwtRs256TokenGateway implements TokenProvider {
     );
     this.keyId = this.configService.get<string>(
       'JWT_KEY_ID',
-      'barber-saas-key-2026-01',
+      'mdv-barbearia-api-key-2026-01',
     );
-    this.issuer = this.configService.get<string>('JWT_ISSUER', 'barber-saas-api');
+    this.issuer = this.configService.get<string>(
+      'JWT_ISSUER',
+      'mdv-barbearia-api',
+    );
     this.audience = this.configService.get<string>(
       'JWT_AUDIENCE',
-      'barber-saas-web',
+      'mdv-barbearia-web',
     );
     this.accessTtlSeconds = this.parseTtlToSeconds(
       this.configService.get<string>('JWT_ACCESS_TTL', '15m'),

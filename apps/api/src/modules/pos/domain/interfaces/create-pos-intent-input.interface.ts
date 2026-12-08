@@ -1,4 +1,4 @@
-import type { PaymentMethod } from '@barber-saas/shared';
+import type { PaymentMethod } from '@mdv-barbearia-api/shared';
 
 export type PosPaymentMethod = Extract<PaymentMethod, 'debit_card' | 'credit_card' | 'pix'>;
 

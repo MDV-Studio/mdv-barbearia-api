@@ -1,4 +1,4 @@
-import { UserRole } from '@barber-saas/shared';
+import { UserRole } from '@mdv-barbearia-api/shared';
 import { Permission } from '../enums/permission.enum';
 
 const OWNER_PERMISSIONS: readonly Permission[] = Object.values(Permission);

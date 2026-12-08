@@ -1,4 +1,4 @@
-import type { UserRole } from '@barber-saas/shared';
+import type { UserRole } from '@mdv-barbearia-api/shared';
 import { SetMetadata } from '@nestjs/common';
 
 export const ROLES_KEY = 'roles';

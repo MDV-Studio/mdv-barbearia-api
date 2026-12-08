@@ -17,7 +17,7 @@ Cada diretório abaixo corresponde a um domínio isolado conforme `specs/03-arch
 
 - `auth/` — Login, JWT/refresh, RBAC (`owner`, `professional`, `reception`) e OTP de cliente.
 - `tenants/` — Barbearia, slug, vitrine (`tenant_profiles`) e `tenant_settings`.
-- `catalog/` — Serviços, promoções, combos e uso do motor de preços de `@barber-saas/shared`.
+- `catalog/` — Serviços, promoções, combos e uso do motor de preços de `@mdv-barbearia-api/shared`.
 - `staff/` — Profissionais, expediente semanal e folgas/bloqueios.
 - `scheduling/` — Disponibilidade, holds, agendamentos, anti-overbooking (`EXCLUDE USING gist`), walk-in e serviços extras.
 - `customers/` — Cadastro automático deduplicado por telefone E.164, histórico e opt-in/opt-out LGPD.

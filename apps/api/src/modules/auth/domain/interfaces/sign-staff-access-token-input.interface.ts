@@ -1,4 +1,4 @@
-import type { UserRole } from '@barber-saas/shared';
+import type { UserRole } from '@mdv-barbearia-api/shared';
 
 export interface SignStaffAccessTokenInput {
   userId: string;

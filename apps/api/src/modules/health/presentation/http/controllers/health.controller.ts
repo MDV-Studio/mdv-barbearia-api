@@ -9,7 +9,7 @@ export class HealthController {
   check(): HealthCheckResponse {
     return new HealthCheckResponse({
       status: 'ok',
-      service: 'barber-saas-api',
+      service: 'mdv-barbearia-api',
       timestamp: new Date().toISOString(),
     });
   }

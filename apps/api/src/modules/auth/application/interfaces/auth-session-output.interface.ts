@@ -1,4 +1,4 @@
-import type { UserRole } from '@barber-saas/shared';
+import type { UserRole } from '@mdv-barbearia-api/shared';
 import type { Permission } from '../../../../shared/domain/enums';
 
 export interface AuthSessionUserOutput {

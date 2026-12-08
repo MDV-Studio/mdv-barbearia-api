@@ -1,4 +1,4 @@
-import type { PaymentMethod } from '@barber-saas/shared';
+import type { PaymentMethod } from '@mdv-barbearia-api/shared';
 import type { PaymentWebhookEventType } from '../enums';
 
 export interface NormalizedPaymentEvent {

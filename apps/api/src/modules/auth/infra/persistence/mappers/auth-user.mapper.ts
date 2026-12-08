@@ -1,4 +1,4 @@
-import type { UserRole } from '@barber-saas/shared';
+import type { UserRole } from '@mdv-barbearia-api/shared';
 import type { User as PrismaUser } from '@prisma/client';
 import { AuthUser } from '../../../domain/entities';
 

@@ -1,4 +1,4 @@
-import { UserRole } from '@barber-saas/shared';
+import { UserRole } from '@mdv-barbearia-api/shared';
 import { z } from 'zod';
 import { Permission } from '../../../../../shared/domain/enums';
 
