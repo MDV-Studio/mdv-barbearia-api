@@ -48,7 +48,7 @@ export class LoginUseCase {
     const refresh = this.tokenProvider.generateOpaqueRefreshToken(tenantId);
 
     const user = await this.unitOfWork.runInTenantTransaction(tenantId, async () => {
-      const foundUser = await this.authUserRepository.findByEmail(tenantId, email);
+      const foundUser = await this.authUserRepository.findByEmail(tenantId, email, true);
       if (!foundUser) {
         throw new InvalidCredentialsError();
       }

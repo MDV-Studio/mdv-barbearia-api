@@ -29,10 +29,6 @@ function buildQuotedItemWithoutDiscount(
   };
 }
 
-/**
- * Motor de preços puro (D2, D3, D4, RN05-RN11, RN23).
- * Deve ser executado no backend como fonte de verdade para site, link, PDV e bot.
- */
 export function calculateQuote(input: QuoteInput): QuoteResult {
   const { items, paymentMode, paymentChannel, paymentMethod, settings } = input;
 
@@ -41,14 +37,12 @@ export function calculateQuote(input: QuoteInput): QuoteResult {
       throw new RangeError(`Invalid priceGrossCents for ${item.serviceId}`);
     }
 
-    // 1. Serviço extra adicionado na cadeira não recebe desconto de antecipação (RN23)
     if (item.isExtra) {
       return buildQuotedItemWithoutDiscount(item, DiscountSkippedReason.SERVICO_EXTRA_LOCAL, {
         isExtra: true,
       });
     }
 
-    // 2. Promoção ou combo ativo tem prioridade exclusiva (D4 / RN07)
     if (item.activePromotion) {
       return buildQuotedItemWithoutDiscount(item, DiscountSkippedReason.PROMO_ATIVA, {
         promotionId: item.activePromotion.promotionId,
@@ -56,7 +50,6 @@ export function calculateQuote(input: QuoteInput): QuoteResult {
       });
     }
 
-    // 3. Elegibilidade de modo, canal e método (D2 / RN05)
     if (paymentMode !== PaymentMode.PREPAID_FULL) {
       return buildQuotedItemWithoutDiscount(item, DiscountSkippedReason.MODO_NAO_ELEGIVEL);
     }
@@ -74,7 +67,6 @@ export function calculateQuote(input: QuoteInput): QuoteResult {
       return buildQuotedItemWithoutDiscount(item, DiscountSkippedReason.SEM_DESCONTO_CONFIGURADO);
     }
 
-    // Arredondamento sempre para baixo no desconto (RN11)
     const discountCents = Math.floor((item.priceGrossCents * percent) / 100);
     const priceNetCents = item.priceGrossCents - discountCents;
 

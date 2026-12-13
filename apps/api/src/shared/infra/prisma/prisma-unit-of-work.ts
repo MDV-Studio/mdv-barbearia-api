@@ -11,7 +11,7 @@ export class PrismaUnitOfWork implements UnitOfWork {
     work: () => Promise<TResult>,
   ): Promise<TResult> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
+      await tx.$queryRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
       return this.prisma.runWithTransactionClient(tx, work);
     });
   }

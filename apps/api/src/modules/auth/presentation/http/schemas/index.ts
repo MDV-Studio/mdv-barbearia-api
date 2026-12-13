@@ -7,3 +7,7 @@ export {
   type AuthUserData,
 } from './auth-user-data.schema';
 export { logoutDataSchema, type LogoutData } from './logout-data.schema';
+export {
+  userInviteDataSchema,
+  type UserInviteData,
+} from './user-invite-data.schema';

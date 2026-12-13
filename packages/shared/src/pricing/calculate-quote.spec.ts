@@ -37,7 +37,7 @@ describe('Pricing Engine (D2, D3, D4, RN05-RN11)', () => {
     });
 
     assert.equal(quote.totalGrossCents, 5000);
-    assert.equal(quote.totalDiscountCents, 600); // 12% de 5000
+    assert.equal(quote.totalDiscountCents, 600);
     assert.equal(quote.totalNetCents, 4400);
     assert.equal(quote.items[0]?.discountSkippedReason, null);
   });
@@ -73,7 +73,7 @@ describe('Pricing Engine (D2, D3, D4, RN05-RN11)', () => {
     assert.equal(quote.items[0]?.discountCents, 0);
     assert.equal(quote.items[0]?.discountSkippedReason, DiscountSkippedReason.PROMO_ATIVA);
 
-    assert.equal(quote.items[1]?.discountCents, 175); // 5% de 3500
+    assert.equal(quote.items[1]?.discountCents, 175);
     assert.equal(quote.items[1]?.priceNetCents, 3325);
 
     assert.equal(quote.totalPromoSavingsCents, 1000);
@@ -128,7 +128,6 @@ describe('Pricing Engine (D2, D3, D4, RN05-RN11)', () => {
         },
       ],
     });
-    // 1999 * 7.5 / 100 = 149.925 -> floor = 149
     assert.equal(online.totalDiscountCents, 149);
     assert.equal(online.totalNetCents, 1850);
 
@@ -153,9 +152,7 @@ describe('Pricing Engine (D2, D3, D4, RN05-RN11)', () => {
   });
 
   it('calculates estimated manual POS fees in cents accurately (RN25)', () => {
-    // R$ 50,00 no crédito à vista com taxa de 3.49% -> 174.5 -> 175 centavos
     assert.equal(calculateEstimatedFeeCents(5000, 3.49), 175);
-    // R$ 40,00 no débito com taxa de 1.99% -> 79.6 -> 80 centavos
     assert.equal(calculateEstimatedFeeCents(4000, 1.99), 80);
   });
 });

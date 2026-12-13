@@ -2,10 +2,6 @@ import { HttpStatus } from '@nestjs/common';
 import type { ZodType, ZodTypeDef } from 'zod';
 import { BaseApiResponse } from './base-api.response';
 
-/**
- * Resposta genérica de sucesso: `{ status, data, message }`.
- * Respostas específicas de cada módulo devem herdar desta classe e passar seu schema Zod.
- */
 export class ApiSuccessResponse<TData> extends BaseApiResponse<TData> {
   declare readonly data: TData;
   readonly message: string;

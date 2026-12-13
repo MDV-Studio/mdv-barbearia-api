@@ -1,29 +1,43 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PrismaClient, type Prisma } from '@prisma/client';
+import { LogLevel } from '../../domain/enums';
+import { StructuredLoggerService } from '../logging/structured-logger.service';
 
 @Injectable()
-export class PrismaService
-  extends PrismaClient
-  implements OnModuleInit, OnModuleDestroy
-{
+export class PrismaService implements OnModuleInit, OnModuleDestroy {
+  private readonly baseClient = new PrismaClient();
   private readonly transactionStorage =
     new AsyncLocalStorage<Prisma.TransactionClient>();
 
+  constructor(private readonly logger: StructuredLoggerService) {}
+
   async onModuleInit(): Promise<void> {
-    await this.$connect();
+    await this.baseClient.$connect();
+    this.logger.logInfra(
+      LogLevel.INFO,
+      'Conexão com PostgreSQL estabelecida.',
+      PrismaService.name,
+    );
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.$disconnect();
+    await this.baseClient.$disconnect();
+    this.logger.logInfra(
+      LogLevel.INFO,
+      'Conexão com PostgreSQL encerrada.',
+      PrismaService.name,
+    );
   }
 
-  /**
-   * Retorna o TransactionClient ativo (com RLS `app.tenant_id` setado) quando dentro
-   * de uma transação do `PrismaUnitOfWork`, ou o cliente raiz fora de transação.
-   */
   get client(): Prisma.TransactionClient | PrismaClient {
-    return this.transactionStorage.getStore() ?? this;
+    return this.transactionStorage.getStore() ?? this.baseClient;
+  }
+
+  $transaction<TResult>(
+    fn: (tx: Prisma.TransactionClient) => Promise<TResult>,
+  ): Promise<TResult> {
+    return this.baseClient.$transaction(fn);
   }
 
   runWithTransactionClient<TResult>(

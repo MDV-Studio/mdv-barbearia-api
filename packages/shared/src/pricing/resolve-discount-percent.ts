@@ -3,9 +3,6 @@ import { PrepayDiscountMode } from '../enums/prepay-discount-mode.enum.ts';
 import type { PricingServiceItemInput } from './interfaces/pricing-service-item-input.interface.ts';
 import type { TenantPricingSettings } from './interfaces/tenant-pricing-settings.interface.ts';
 
-/**
- * Resolve o percentual efetivo de desconto antecipado de um serviço (D3 / RN06).
- */
 export function resolveDiscountPercent(
   item: PricingServiceItemInput,
   method: PaymentMethod,

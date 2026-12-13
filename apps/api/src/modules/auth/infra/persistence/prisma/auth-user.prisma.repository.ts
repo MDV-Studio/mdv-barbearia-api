@@ -4,6 +4,7 @@ import { PrismaService } from '../../../../../shared/infra/prisma/prisma.service
 import type { AuthUser } from '../../../domain/entities';
 import type {
   AuthUserRepository,
+  CreateInvitedUserInput,
   CreateTenantWithOwnerInput,
 } from '../../../domain/repositories';
 import { AuthUserMapper } from '../mappers/auth-user.mapper';
@@ -21,7 +22,13 @@ export class AuthUserPrismaRepository implements AuthUserRepository {
     return tenant?.id ?? null;
   }
 
-  async findByEmail(tenantId: string, email: string): Promise<AuthUser | null> {
+  async findByEmail(tenantId: string, email: string, forUpdate = false): Promise<AuthUser | null> {
+    if (forUpdate) {
+      const locked = await this.prisma.client.$queryRaw<{ id: string }[]>`
+        SELECT id FROM users WHERE tenant_id = ${tenantId}::uuid AND email = ${email} FOR UPDATE
+      `;
+      return locked.length ? this.findById(tenantId, locked[0].id) : null;
+    }
     const user = await this.prisma.client.user.findUnique({
       where: {
         tenantId_email: {
@@ -34,7 +41,15 @@ export class AuthUserPrismaRepository implements AuthUserRepository {
     return user ? AuthUserMapper.toDomain(user) : null;
   }
 
-  async findById(tenantId: string, userId: string): Promise<AuthUser | null> {
+  async findById(tenantId: string, userId: string, forUpdate = false): Promise<AuthUser | null> {
+    if (forUpdate) {
+      const locked = await this.prisma.client.$queryRaw<{ id: string }[]>`
+        SELECT id FROM users WHERE tenant_id = ${tenantId}::uuid AND id = ${userId}::uuid FOR UPDATE
+      `;
+      if (!locked.length) {
+        return null;
+      }
+    }
     const user = await this.prisma.client.user.findFirst({
       where: {
         id: userId,
@@ -73,5 +88,21 @@ export class AuthUserPrismaRepository implements AuthUserRepository {
     });
 
     return AuthUserMapper.toDomain(owner);
+  }
+
+  async createInvitedUser(input: CreateInvitedUserInput): Promise<AuthUser> {
+    const user = await this.prisma.client.user.create({
+      data: {
+        tenantId: input.tenantId,
+        email: input.email,
+        passwordHash: input.passwordHash,
+        role: input.role as PrismaUserRole,
+        professionalId: input.professionalId,
+        canRegisterPayments: input.canRegisterPayments,
+        active: true,
+      },
+    });
+
+    return AuthUserMapper.toDomain(user);
   }
 }

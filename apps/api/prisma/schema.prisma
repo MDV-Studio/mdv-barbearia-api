@@ -7,10 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ============================================================================
-// ENUMS
-// ============================================================================
-
 enum TenantStatus {
   trial
   active
@@ -151,9 +147,41 @@ enum CashMovementType {
   cash_out_refund
 }
 
-// ============================================================================
-// PLATAFORMA & ACESSO
-// ============================================================================
+enum WhatsappAccountStatus {
+  disconnected
+  connected
+  error
+}
+
+enum MessageTemplateStatus {
+  pending
+  approved
+  rejected
+}
+
+enum MessageDirection {
+  outbound
+  inbound
+}
+
+enum MessageType {
+  template
+  text
+  interactive
+}
+
+enum MessageDeliveryStatus {
+  queued
+  sent
+  delivered
+  read
+  failed
+}
+
+enum BotHandoffStatus {
+  bot
+  human_handoff
+}
 
 model Tenant {
   id          String       @id @default(uuid()) @db.Uuid
@@ -162,6 +190,7 @@ model Tenant {
   status      TenantStatus @default(trial)
   timezone    String       @default("America/Maceio")
   trialEndsAt DateTime?    @map("trial_ends_at") @db.Timestamptz()
+  whatsappPhoneNumberId String? @unique @map("whatsapp_phone_number_id")
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz()
 
@@ -174,12 +203,20 @@ model Tenant {
   otpCodes             OtpCode[]
   services             Service[]
   professionals        Professional[]
+  professionalServices ProfessionalService[]
+  workingHours         WorkingHour[]
+  timeOffs             TimeOff[]
   customers            Customer[]
   appointments         Appointment[]
+  bookingIdempotency   BookingIdempotency[]
   posTerminals         PosTerminal[]
   externalBankAccounts ExternalBankAccount[]
   cashSessions         CashSession[]
   payments             Payment[]
+  whatsappAccount      WhatsappAccount?
+  messageTemplates     MessageTemplate[]
+  messageLogs          MessageLog[]
+  botSessions          BotSession[]
 
   @@map("tenants")
 }
@@ -219,6 +256,7 @@ model TenantSettings {
   cancelDeadlineHours          Int              @default(4) @map("cancel_deadline_hours")
   lateCancelPolicy             LateCancelPolicy @default(retain_full) @map("late_cancel_policy")
   requirePaymentToComplete     Boolean          @default(false) @map("require_payment_to_complete")
+  receptionManualDiscountLimitCents Int? @map("reception_manual_discount_limit_cents")
   commissionBase               CommissionBase   @default(gross_after_discount) @map("commission_base")
   marginAlertPercent           Decimal?         @map("margin_alert_percent") @db.Decimal(5, 2)
   updatedAt                    DateTime         @updatedAt @map("updated_at") @db.Timestamptz()
@@ -322,10 +360,6 @@ model OtpCode {
   @@map("otp_codes")
 }
 
-// ============================================================================
-// CATÁLOGO, EQUIPE E CLIENTES
-// ============================================================================
-
 model Service {
   id                    String             @id @default(uuid()) @db.Uuid
   tenantId              String             @map("tenant_id") @db.Uuid
@@ -341,7 +375,8 @@ model Service {
   createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz()
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant               Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  professionalServices ProfessionalService[]
 
   @@index([tenantId, active])
   @@map("services")
@@ -358,12 +393,68 @@ model Professional {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz()
 
-  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  users        User[]
-  appointments Appointment[]
+  tenant               Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  users                User[]
+  appointments         Appointment[]
+  professionalServices ProfessionalService[]
+  workingHours         WorkingHour[]
+  timeOffs             TimeOff[]
 
   @@index([tenantId, active])
   @@map("professionals")
+}
+
+model ProfessionalService {
+  id                  String   @id @default(uuid()) @db.Uuid
+  tenantId            String   @map("tenant_id") @db.Uuid
+  professionalId      String   @map("professional_id") @db.Uuid
+  serviceId           String   @map("service_id") @db.Uuid
+  durationOverrideMin Int?     @map("duration_override_min")
+  priceOverrideCents  Int?     @map("price_override_cents")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, professionalId, serviceId])
+  @@index([tenantId, professionalId])
+  @@map("professional_services")
+}
+
+model WorkingHour {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  professionalId String   @map("professional_id") @db.Uuid
+  weekday        Int
+  startTime      String   @map("start_time")
+  endTime        String   @map("end_time")
+  breakStart     String?  @map("break_start")
+  breakEnd       String?  @map("break_end")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, professionalId, weekday])
+  @@map("working_hours")
+}
+
+model TimeOff {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  professionalId String   @map("professional_id") @db.Uuid
+  startsAt       DateTime @map("starts_at") @db.Timestamptz()
+  endsAt         DateTime @map("ends_at") @db.Timestamptz()
+  reason         String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, professionalId, startsAt, endsAt])
+  @@map("time_off")
 }
 
 model Customer {
@@ -387,10 +478,6 @@ model Customer {
   @@unique([tenantId, phoneE164])
   @@map("customers")
 }
-
-// ============================================================================
-// AGENDAMENTOS E COMANDA
-// ============================================================================
 
 model Appointment {
   id                   String                     @id @default(uuid()) @db.Uuid
@@ -420,11 +507,30 @@ model Appointment {
   professional Professional      @relation(fields: [professionalId], references: [id])
   items        AppointmentItem[]
   payments     Payment[]
+  idempotency  BookingIdempotency[]
 
+  @@unique([tenantId, id])
   @@index([tenantId, startsAt])
   @@index([tenantId, status])
   @@index([tenantId, financialStatus])
   @@map("appointments")
+}
+
+model BookingIdempotency {
+  tenantId       String   @map("tenant_id") @db.Uuid
+  operation      String
+  idempotencyKey String   @map("idempotency_key") @db.Uuid
+  requestHash    String   @map("request_hash")
+  appointmentId  String   @map("appointment_id") @db.Uuid
+  response       Json
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [tenantId, appointmentId], references: [tenantId, id], onDelete: NoAction)
+
+  @@id([tenantId, operation, idempotencyKey])
+  @@index([tenantId, appointmentId])
+  @@map("booking_idempotency")
 }
 
 model AppointmentItem {
@@ -449,10 +555,6 @@ model AppointmentItem {
   @@index([tenantId, appointmentId])
   @@map("appointment_items")
 }
-
-// ============================================================================
-// MAQUINETAS (POS), CONTAS EXTERNAS (PIX AVULSO) E CAIXA DIÁRIO
-// ============================================================================
 
 model PosTerminal {
   id                 String             @id @default(uuid()) @db.Uuid
@@ -551,10 +653,6 @@ model CashMovement {
   @@map("cash_movements")
 }
 
-// ============================================================================
-// PAGAMENTOS, SMART POS INTENTS, WEBHOOKS E AUDITORIA
-// ============================================================================
-
 model Payment {
   id                   String               @id @default(uuid()) @db.Uuid
   tenantId             String               @map("tenant_id") @db.Uuid
@@ -648,4 +746,85 @@ model AuditLog {
   @@index([tenantId, entity, entityId])
   @@index([tenantId, createdAt])
   @@map("audit_logs")
+}
+
+model WhatsappAccount {
+  id                   String                @id @default(uuid()) @db.Uuid
+  tenantId             String                @unique @map("tenant_id") @db.Uuid
+  wabaId               String                @map("waba_id")
+  phoneNumberId        String                @unique @map("phone_number_id")
+  displayPhoneNumber   String?               @map("display_phone_number")
+  encryptedAccessToken String                @map("encrypted_access_token")
+  status               WhatsappAccountStatus @default(disconnected)
+  botEnabled           Boolean               @default(true) @map("bot_enabled")
+  lastHealthCheckAt    DateTime?             @map("last_health_check_at") @db.Timestamptz()
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("whatsapp_accounts")
+}
+
+model MessageTemplate {
+  id             String                @id @default(uuid()) @db.Uuid
+  tenantId       String                @map("tenant_id") @db.Uuid
+  name           String
+  category       String
+  languageCode   String                @default("pt_BR") @map("language_code")
+  metaTemplateId String?               @map("meta_template_id")
+  status         MessageTemplateStatus @default(pending)
+  bodyPreview    String?               @map("body_preview")
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, name, languageCode])
+  @@map("message_templates")
+}
+
+model MessageLog {
+  id             String                @id @default(uuid()) @db.Uuid
+  tenantId       String                @map("tenant_id") @db.Uuid
+  customerId     String?               @map("customer_id") @db.Uuid
+  appointmentId  String?               @map("appointment_id") @db.Uuid
+  direction      MessageDirection
+  messageType    MessageType           @map("message_type")
+  templateName   String?               @map("template_name")
+  phoneE164      String                @map("phone_e164")
+  waMessageId    String?               @unique @map("wa_message_id")
+  status         MessageDeliveryStatus @default(queued)
+  errorCode      String?               @map("error_code")
+  idempotencyKey String                @unique @map("idempotency_key")
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, appointmentId])
+  @@index([tenantId, phoneE164])
+  @@map("message_logs")
+}
+
+model BotSession {
+  id                      String           @id @default(uuid()) @db.Uuid
+  tenantId                String           @map("tenant_id") @db.Uuid
+  phoneE164               String           @map("phone_e164")
+  customerId              String?          @map("customer_id") @db.Uuid
+  state                   String           @default("IDLE")
+  contextJson             Json             @default("{}") @map("context_json")
+  handoffStatus           BotHandoffStatus @default(bot) @map("handoff_status")
+  handoffRequestedAt      DateTime?        @map("handoff_requested_at") @db.Timestamptz()
+  handoffResolvedByUserId String?          @map("handoff_resolved_by_user_id") @db.Uuid
+  lastInteractionAt       DateTime         @default(now()) @map("last_interaction_at") @db.Timestamptz()
+  expiresAt               DateTime         @map("expires_at") @db.Timestamptz()
+  createdAt               DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt               DateTime         @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, phoneE164])
+  @@index([tenantId, handoffStatus])
+  @@map("bot_sessions")
 }

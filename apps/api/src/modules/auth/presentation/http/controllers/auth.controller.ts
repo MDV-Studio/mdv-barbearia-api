@@ -1,3 +1,4 @@
+import { UserRole } from '@mdv-barbearia-api/shared';
 import {
   Body,
   Controller,
@@ -9,18 +10,25 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { Permission } from '../../../../../shared/domain/enums';
 import type { AuthenticatedUser } from '../../../../../shared/domain/interfaces';
 import {
   CurrentUser,
   Public,
+  RequirePermissions,
+  Roles,
 } from '../../../../../shared/presentation/http/decorators';
 import {
+  AcceptUserInviteCommand,
+  CreateUserInviteCommand,
   LoginCommand,
   LogoutCommand,
   RefreshSessionCommand,
   RegisterTenantCommand,
 } from '../../../application/commands';
 import {
+  AcceptUserInviteUseCase,
+  CreateUserInviteUseCase,
   LoginUseCase,
   LogoutUseCase,
   RefreshSessionUseCase,
@@ -31,6 +39,7 @@ import {
   AuthMeResponse,
   AuthSessionResponse,
   LogoutResponse,
+  UserInviteResponse,
 } from '../responses';
 
 const REFRESH_TOKEN_COOKIE = 'refresh_token';
@@ -42,6 +51,8 @@ export class AuthController {
     private readonly loginUseCase: LoginUseCase,
     private readonly refreshSessionUseCase: RefreshSessionUseCase,
     private readonly logoutUseCase: LogoutUseCase,
+    private readonly createUserInviteUseCase: CreateUserInviteUseCase,
+    private readonly acceptUserInviteUseCase: AcceptUserInviteUseCase,
   ) {}
 
   @Public()
@@ -181,6 +192,68 @@ export class AuthController {
       canRegisterPayments: user.canRegisterPayments,
       permissions: [...user.permissions],
     });
+  }
+
+  @Roles(UserRole.OWNER)
+  @RequirePermissions(Permission.STAFF_MANAGE)
+  @Post('invites')
+  @HttpCode(HttpStatus.CREATED)
+  async createInvite(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: unknown,
+  ): Promise<UserInviteResponse> {
+    const command = new CreateUserInviteCommand(body);
+    const invite = await this.createUserInviteUseCase.execute(
+      user.tenantId,
+      user.userId,
+      command,
+    );
+
+    return new UserInviteResponse({
+      id: invite.id,
+      tenantId: invite.tenantId,
+      email: invite.email,
+      role: invite.role as typeof UserRole.PROFESSIONAL | typeof UserRole.RECEPTION,
+      professionalId: invite.professionalId,
+      canRegisterPayments: invite.canRegisterPayments,
+      inviteToken: invite.inviteToken,
+      expiresAt: invite.expiresAt.toISOString(),
+    });
+  }
+
+  @Public()
+  @Post('invites/accept')
+  @HttpCode(HttpStatus.CREATED)
+  async acceptInvite(
+    @Body() body: unknown,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AuthSessionResponse> {
+    const command = new AcceptUserInviteCommand(body);
+    const session = await this.acceptUserInviteUseCase.execute(command, {
+      userAgent: request.headers['user-agent'],
+      ipAddress: request.ip,
+    });
+
+    this.setRefreshTokenCookie(
+      response,
+      session.refreshToken,
+      session.refreshTokenExpiresAt,
+    );
+
+    return new AuthSessionResponse(
+      {
+        accessToken: session.accessToken,
+        tokenType: 'Bearer',
+        expiresInSeconds: session.expiresInSeconds,
+        user: {
+          ...session.user,
+          permissions: [...session.user.permissions],
+        },
+      },
+      'Convite aceito e conta criada com sucesso.',
+      HttpStatus.CREATED,
+    );
   }
 
   private extractRefreshCookie(request: Request): string | null {

@@ -19,9 +19,6 @@ const PROFESSIONAL_BASE_PERMISSIONS: readonly Permission[] = [
   Permission.REPORT_READ_OWN_COMMISSIONS,
 ];
 
-/**
- * Resolve permissões efetivas de RBAC conforme perfil e flag `canRegisterPayments` (RF03).
- */
 export function resolveUserPermissions(
   role: UserRole,
   canRegisterPayments: boolean,

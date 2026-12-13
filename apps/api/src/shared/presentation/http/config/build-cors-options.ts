@@ -2,11 +2,6 @@ import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-option
 
 const DEFAULT_DEV_ORIGINS = ['http://localhost:3000'];
 
-/**
- * Monta as opções de CORS da API a partir de `CORS_ORIGINS` (lista separada por vírgula).
- * Habilita `credentials: true` para suportar o cookie HttpOnly do `refresh_token`
- * quando o frontend roda em outro domínio/repositório.
- */
 export function buildCorsOptions(rawOrigins?: string): CorsOptions {
   const allowedOrigins = (rawOrigins ?? '')
     .split(',')
@@ -18,7 +13,6 @@ export function buildCorsOptions(rawOrigins?: string): CorsOptions {
 
   return {
     origin: (origin, callback) => {
-      // Permite chamadas server-to-server, webhooks e ferramentas sem header Origin
       if (!origin || origins.includes(origin)) {
         callback(null, true);
         return;

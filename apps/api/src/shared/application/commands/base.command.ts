@@ -10,11 +10,6 @@ export function mapZodErrorToValidationIssues(error: ZodError): ValidationIssue[
   }));
 }
 
-/**
- * Classe base abstrata para Commands validados com Zod.
- * Garante que qualquer Command (vindo de HTTP, webhook ou fila BullMQ)
- * só exista em estado válido após passar pelo schema Zod.
- */
 export abstract class BaseCommand<TProps> {
   readonly props: Readonly<TProps>;
 

@@ -47,36 +47,41 @@ export class RefreshSessionUseCase {
     const nextRefresh = this.tokenProvider.generateOpaqueRefreshToken(tenantId);
 
     const user = await this.unitOfWork.runInTenantTransaction(tenantId, async () => {
-      const storedToken =
+      const initialToken =
         await this.refreshTokenRepository.findByTokenHash(tokenHash);
 
+      if (!initialToken) {
+        throw new InvalidTokenError();
+      }
+
+      const foundUser = await this.authUserRepository.findById(
+        tenantId,
+        initialToken.userId,
+        true,
+      );
+      const storedToken = await this.refreshTokenRepository.findByTokenHash(tokenHash);
       if (!storedToken) {
         throw new InvalidTokenError();
       }
 
       if (storedToken.isRevoked()) {
         await this.refreshTokenRepository.revokeFamily(storedToken.familyId);
-        throw new TokenReuseDetectedError();
+        return new TokenReuseDetectedError();
       }
 
       if (storedToken.isExpired()) {
         await this.refreshTokenRepository.revokeById(storedToken.id);
-        throw new InvalidTokenError('Sessão expirada. Faça login novamente.');
+        return new InvalidTokenError('Sessão expirada. Faça login novamente.');
       }
-
-      const foundUser = await this.authUserRepository.findById(
-        tenantId,
-        storedToken.userId,
-      );
 
       if (!foundUser) {
         await this.refreshTokenRepository.revokeFamily(storedToken.familyId);
-        throw new InvalidTokenError();
+        return new InvalidTokenError();
       }
 
       if (!foundUser.active) {
         await this.refreshTokenRepository.revokeFamily(storedToken.familyId);
-        throw new UserInactiveError();
+        return new UserInactiveError();
       }
 
       const nextTokenId = randomUUID();
@@ -96,6 +101,10 @@ export class RefreshSessionUseCase {
 
       return foundUser;
     });
+
+    if (user instanceof Error) {
+      throw user;
+    }
 
     const signed = this.tokenProvider.signStaffAccessToken({
       userId: user.id,

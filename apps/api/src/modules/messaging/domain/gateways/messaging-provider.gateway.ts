@@ -1,11 +1,31 @@
-import type { SendMessageResult, SendTemplateMessageInput } from '../interfaces';
+import type {
+  ParsedWhatsappWebhookPayload,
+  SendInteractiveButtonsInput,
+  SendInteractiveListInput,
+  SendMessageResult,
+  SendTemplateMessageInput,
+  SendTextMessageInput,
+  WhatsappCredentials,
+  WhatsappHealthResult,
+} from '../interfaces';
 
 export const MESSAGING_PROVIDER = Symbol('MESSAGING_PROVIDER');
 
-/**
- * Porta (Gateway) para envio de mensagens transacionais (WhatsApp Cloud API oficial).
- */
 export interface MessagingProvider {
   sendTemplateMessage(input: SendTemplateMessageInput): Promise<SendMessageResult>;
-  verifyWebhookSignature(headers: Record<string, string | undefined>, rawBody: Buffer): boolean;
+  sendTextMessage(input: SendTextMessageInput): Promise<SendMessageResult>;
+  sendInteractiveButtons(
+    input: SendInteractiveButtonsInput,
+  ): Promise<SendMessageResult>;
+  sendInteractiveList(
+    input: SendInteractiveListInput,
+  ): Promise<SendMessageResult>;
+  checkAccountHealth(
+    credentials: WhatsappCredentials,
+  ): Promise<WhatsappHealthResult>;
+  verifyWebhookSignature(
+    headers: Record<string, string | undefined>,
+    rawBody: Buffer,
+  ): boolean;
+  parseWebhookPayload(payload: unknown): ParsedWhatsappWebhookPayload;
 }

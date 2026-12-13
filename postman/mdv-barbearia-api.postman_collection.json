@@ -1,0 +1,3103 @@
+{
+  "info": {
+    "_postman_id": "9f6b4b32-7c94-4d3e-8d1a-22c4a8d1f001",
+    "name": "mdv-barbearia-api",
+    "description": "Collection oficial para testar todos os endpoints da mdv-barbearia-api (Health, Auth JWT RS256, Refresh Rotation via Cookie HttpOnly, RBAC, Validação Zod e Envelope ApiSuccessResponse/ApiErrorResponse).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "tenantName",
+      "value": "Barbearia MDV Maceió",
+      "type": "string"
+    },
+    {
+      "key": "tenantSlug",
+      "value": "barbearia-mdv",
+      "type": "string"
+    },
+    {
+      "key": "ownerEmail",
+      "value": "dono@mdvbarbearia.com.br",
+      "type": "string"
+    },
+    {
+      "key": "ownerPassword",
+      "value": "SenhaForte@123",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tenantId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inviteToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "barberAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "serviceId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "professionalId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "timeOffId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Health",
+      "item": [
+        {
+          "name": "GET Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Envelope ApiSuccessResponse válido', function () {",
+                  "  pm.expect(body.status).to.eql(200);",
+                  "  pm.expect(body.message).to.be.a('string');",
+                  "  pm.expect(body.data.status).to.eql('ok');",
+                  "  pm.expect(body.data.service).to.eql('mdv-barbearia-api');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Auth (JWT RS256 + RBAC)",
+      "item": [
+        {
+          "name": "1. Register Tenant (Barbearia + Dono)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Retorna accessToken RS256 e permissões de owner', function () {",
+                  "  pm.expect(body.status).to.eql(201);",
+                  "  pm.expect(body.data.tokenType).to.eql('Bearer');",
+                  "  pm.expect(body.data.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.data.user.role).to.eql('owner');",
+                  "  pm.expect(body.data.user.permissions).to.be.an('array').that.includes('tenant:manage');",
+                  "  const headerBase64 = body.data.accessToken.split('.')[0];",
+                  "  const jwtHeader = JSON.parse(atob(headerBase64.replace(/-/g, '+').replace(/_/g, '/')));",
+                  "  pm.expect(jwtHeader.alg).to.eql('RS256');",
+                  "});",
+                  "pm.test('Define cookie HttpOnly refresh_token', function () {",
+                  "  pm.expect(pm.cookies.has('refresh_token')).to.eql(true);",
+                  "});",
+                  "if (body?.data?.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', body.data.accessToken);",
+                  "  pm.collectionVariables.set('tenantId', body.data.user.tenantId);",
+                  "  pm.collectionVariables.set('userId', body.data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantName\": \"{{tenantName}}\",\n  \"slug\": \"{{tenantSlug}}\",\n  \"ownerEmail\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\",\n  \"timezone\": \"America/Maceio\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register-tenant",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register-tenant"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Login (Email + Senha + Slug)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Login retorna JWT RS256 válido', function () {",
+                  "  pm.expect(body.status).to.eql(200);",
+                  "  pm.expect(body.data.accessToken).to.be.a('string').and.not.empty;",
+                  "  const headerBase64 = body.data.accessToken.split('.')[0];",
+                  "  const jwtHeader = JSON.parse(atob(headerBase64.replace(/-/g, '+').replace(/_/g, '/')));",
+                  "  pm.expect(jwtHeader.alg).to.eql('RS256');",
+                  "});",
+                  "if (body?.data?.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', body.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantSlug\": \"{{tenantSlug}}\",\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Me (Rota Protegida JWT RS256 + RBAC)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Retorna contexto do usuário autenticado e permissões RBAC', function () {",
+                  "  pm.expect(body.status).to.eql(200);",
+                  "  pm.expect(body.data.id).to.be.a('string');",
+                  "  pm.expect(body.data.tenantId).to.be.a('string');",
+                  "  pm.expect(body.data.role).to.eql('owner');",
+                  "  pm.expect(body.data.permissions).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Refresh Session (Rotação via Cookie HttpOnly)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Gera novo accessToken RS256 e rotaciona refresh_token', function () {",
+                  "  pm.expect(body.status).to.eql(200);",
+                  "  pm.expect(body.data.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(pm.cookies.has('refresh_token')).to.eql(true);",
+                  "});",
+                  "if (body?.data?.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', body.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Logout (Revoga Família + Limpa Cookie)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Retorna loggedOut = true', function () {",
+                  "  pm.expect(body.status).to.eql(200);",
+                  "  pm.expect(body.data.loggedOut).to.eql(true);",
+                  "});",
+                  "pm.collectionVariables.set('accessToken', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Testes Negativos (Zod, Auth Guard e Segurança)",
+      "item": [
+        {
+          "name": "Zod Validation Error — Campo extra + slug inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Envelope ApiErrorResponse com details do Zod', function () {",
+                  "  pm.expect(body.status).to.eql(400);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.error.code).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(body.error.details).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "test-zod-001"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantName\": \"A\",\n  \"slug\": \"Slug Invalido!\",\n  \"ownerEmail\": \"email-invalido\",\n  \"password\": \"123\",\n  \"campoNaoPermitido\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register-tenant",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register-tenant"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register Tenant — Slug duplicado (409 Conflict)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 409 Conflict', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Envelope ApiErrorResponse CONFLICT', function () {",
+                  "  pm.expect(body.status).to.eql(409);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.error.code).to.eql('CONFLICT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantName\": \"{{tenantName}}\",\n  \"slug\": \"{{tenantSlug}}\",\n  \"ownerEmail\": \"outro@mdvbarbearia.com.br\",\n  \"password\": \"{{ownerPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register-tenant",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register-tenant"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login — Senha incorreta (401 Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 401 Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Envelope ApiErrorResponse UNAUTHORIZED', function () {",
+                  "  pm.expect(body.status).to.eql(401);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.error.code).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantSlug\": \"{{tenantSlug}}\",\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"SenhaErrada@999\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Me — Sem Header Authorization (401 Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 401 Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Guard bloqueia acesso sem token', function () {",
+                  "  pm.expect(body.status).to.eql(401);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.error.code).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Me — Token Forjado / Assinatura Inválida (401 Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 401 Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('RS256 rejeita token forjado', function () {",
+                  "  pm.expect(body.status).to.eql(401);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.error.code).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJmYWtlIiwicm9sZSI6Im93bmVyIn0.invalidsignature"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Refresh — Sem Cookie após Logout (401 Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 401 Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Refresh falha após logout', function () {",
+                  "  pm.expect(body.status).to.eql(401);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.error.code).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Tenants (Admin Profile & Settings)",
+      "item": [
+        {
+          "name": "GET Tenant Overview (Perfil + Configurações)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Retorna dados completos da barbearia', function () {",
+                  "  pm.expect(body.status).to.eql(200);",
+                  "  pm.expect(body.data.slug).to.eql(pm.collectionVariables.get('tenantSlug'));",
+                  "  pm.expect(body.data.profile).to.be.an('object');",
+                  "  pm.expect(body.data.settings).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/tenant",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "tenant"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT Profile (Vitrine Pública — Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Perfil atualizado com sucesso', function () {",
+                  "  pm.expect(body.status).to.eql(200);",
+                  "  pm.expect(body.data.city).to.eql('Maceió');",
+                  "  pm.expect(body.data.state).to.eql('AL');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Cortes clássicos e degradê na Ponta Verde.\",\n  \"address\": \"Av. Álvaro Otacílio, 1200\",\n  \"city\": \"Maceió\",\n  \"state\": \"AL\",\n  \"postalCode\": \"57035-180\",\n  \"whatsappNumber\": \"+5582999990000\",\n  \"instagramUrl\": \"https://instagram.com/mdvbarbearia\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "profile"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT Settings (Desconto e Regras — Owner + AuditLog)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Settings atualizadas e auditadas', function () {",
+                  "  pm.expect(body.status).to.eql(200);",
+                  "  pm.expect(body.data.defaultPrepayDiscountPercent).to.eql(10);",
+                  "  pm.expect(body.data.prepayDiscountPixPercent).to.eql(12);",
+                  "  pm.expect(body.data.holdMinutes).to.eql(10);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"defaultPrepayDiscountPercent\": 10,\n  \"prepayDiscountMethods\": [\"pix\", \"credit_card\"],\n  \"prepayDiscountPixPercent\": 12,\n  \"holdMinutes\": 10,\n  \"counterPixExpiresMinutes\": 15,\n  \"minNoticeMinutes\": 30,\n  \"maxAdvanceDays\": 30,\n  \"cancelDeadlineHours\": 4,\n  \"lateCancelPolicy\": \"retain_full\",\n  \"requirePaymentToComplete\": false,\n  \"commissionBase\": \"gross_after_discount\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Convites & Teste Real de RBAC (RF04)",
+      "item": [
+        {
+          "name": "1. Criar Convite de Barbeiro (Owner -> 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Convite gerado com inviteToken', function () {",
+                  "  pm.expect(body.status).to.eql(201);",
+                  "  pm.expect(body.data.role).to.eql('professional');",
+                  "  pm.expect(body.data.canRegisterPayments).to.eql(false);",
+                  "  pm.expect(body.data.inviteToken).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (body?.data?.inviteToken) {",
+                  "  pm.collectionVariables.set('inviteToken', body.data.inviteToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"barbeiro@mdvbarbearia.com.br\",\n  \"role\": \"professional\",\n  \"canRegisterPayments\": false,\n  \"expiresInHours\": 72\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/invites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "invites"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Aceitar Convite como Barbeiro (Público -> 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Barbeiro criado sem permissão payment:register e tenant:manage', function () {",
+                  "  pm.expect(body.status).to.eql(201);",
+                  "  pm.expect(body.data.user.role).to.eql('professional');",
+                  "  pm.expect(body.data.user.permissions).to.include('appointment:read_own');",
+                  "  pm.expect(body.data.user.permissions).to.not.include('payment:register');",
+                  "  pm.expect(body.data.user.permissions).to.not.include('tenant:manage');",
+                  "});",
+                  "if (body?.data?.accessToken) {",
+                  "  pm.collectionVariables.set('barberAccessToken', body.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inviteToken\": \"{{inviteToken}}\",\n  \"password\": \"Barbeiro@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/invites/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "invites",
+                "accept"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Me como Barbeiro (Confirma Permissões Restritas -> 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Role professional com permissões corretas', function () {",
+                  "  pm.expect(body.data.role).to.eql('professional');",
+                  "  pm.expect(body.data.permissions).to.not.include('tenant:manage');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{barberAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Barbeiro tentando PUT /admin/settings (RBAC 403 Forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 403 Forbidden', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('RbacGuard bloqueia barbeiro em rota exclusiva de owner', function () {",
+                  "  pm.expect(body.status).to.eql(403);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.error.code).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{barberAccessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"defaultPrepayDiscountPercent\": 40\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Reports & Dashboard (Background Metrics)",
+      "item": [
+        {
+          "name": "GET Dashboard Diário (day)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Retorna KPIs, timeline horária e topServices', function () {",
+                  "  pm.expect(body.data.period).to.eql('day');",
+                  "  pm.expect(body.data.summary).to.be.an('object');",
+                  "  pm.expect(body.data.timeline).to.be.an('array');",
+                  "  pm.expect(body.data.topServices).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/dashboard?period=day",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "day"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Dashboard Mensal (month)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Retorna timeline diária do mês', function () {",
+                  "  pm.expect(body.data.period).to.eql('month');",
+                  "  pm.expect(body.data.timeline.length).to.be.at.least(28);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/dashboard?period=month",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "month"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Dashboard Semestral (semester)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/dashboard?period=semester",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "semester"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Dashboard Anual (year)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/dashboard?period=year",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "year"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST Forçar Extração em Background (BullMQ -> 202)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 202 Accepted', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Job enfileirado no BullMQ', function () {",
+                  "  pm.expect(body.data.queued).to.eql(true);",
+                  "  pm.expect(body.data.jobId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "refresh"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - WhatsApp Cloud API & Chatbot (Spec 08)",
+      "item": [
+        {
+          "name": "PUT Configurar Conta WhatsApp (AES-256-GCM — Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Conta configurada com botEnabled', function () {",
+                  "  pm.expect(body.data.phoneNumberId).to.eql('109876543210123');",
+                  "  pm.expect(body.data.botEnabled).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wabaId\": \"123456789012345\",\n  \"phoneNumberId\": \"109876543210123\",\n  \"displayPhoneNumber\": \"+55 82 99999-0000\",\n  \"accessToken\": \"EAAG_TEST_TOKEN_EXEMPLO_PARA_DESENVOLVIMENTO_123456\",\n  \"botEnabled\": true,\n  \"skipHealthCheck\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/whatsapp/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "whatsapp",
+                "account"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Status da Integração WhatsApp (Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Retorna status de conexão e contadores', function () {",
+                  "  pm.expect(body.data.configured).to.eql(true);",
+                  "  pm.expect(body.data.status).to.eql('connected');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/whatsapp/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "whatsapp",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Webhook Challenge Meta (Público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 e ecoa hub.challenge', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.text()).to.eql('challenge_ok_123');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=change-me-whatsapp-verify-token&hub.challenge=challenge_ok_123",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "whatsapp"
+              ],
+              "query": [
+                {
+                  "key": "hub.mode",
+                  "value": "subscribe"
+                },
+                {
+                  "key": "hub.verify_token",
+                  "value": "change-me-whatsapp-verify-token"
+                },
+                {
+                  "key": "hub.challenge",
+                  "value": "challenge_ok_123"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Listar Handoffs Humanos do Chatbot (Owner/Reception)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Retorna fila de handoffs humanos', function () {",
+                  "  pm.expect(body.data.items).to.be.an('array');",
+                  "  pm.expect(body.data.total).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/bot/handoffs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "bot",
+                "handoffs"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Catalog & Staff (Etapa 2)",
+      "item": [
+        {
+          "name": "1. Criar Serviço (Corte Degradê -> 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Serviço salvo em centavos', function () {",
+                  "  pm.expect(body.data.priceCents).to.eql(5000);",
+                  "  pm.expect(body.data.durationMin).to.eql(45);",
+                  "});",
+                  "if (body?.data?.id) {",
+                  "  pm.collectionVariables.set('serviceId', body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Corte Degradê\",\n  \"description\": \"Acabamento na navalha e finalização\",\n  \"category\": \"Cabelo\",\n  \"durationMin\": 45,\n  \"priceCents\": 5000,\n  \"prepayDiscountMode\": \"inherit\",\n  \"sortOrder\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "services"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Listar Serviços",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "services"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Criar Profissional (Barbeiro -> 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (body?.data?.id) {",
+                  "  pm.collectionVariables.set('professionalId', body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Carlos Silva\",\n  \"bio\": \"Especialista em degradê e barba\",\n  \"sortOrder\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Vincular Serviços ao Profissional",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"services\": [\n    {\n      \"serviceId\": \"{{serviceId}}\",\n      \"durationOverrideMin\": null,\n      \"priceOverrideCents\": null\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals/{{professionalId}}/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals",
+                "{{professionalId}}",
+                "services"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Definir Expediente Semanal (Seg a Sáb com Almoço)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"days\": [\n    { \"weekday\": 1, \"startTime\": \"09:00\", \"endTime\": \"19:00\", \"breakStart\": \"12:00\", \"breakEnd\": \"13:30\" },\n    { \"weekday\": 2, \"startTime\": \"09:00\", \"endTime\": \"19:00\", \"breakStart\": \"12:00\", \"breakEnd\": \"13:30\" },\n    { \"weekday\": 3, \"startTime\": \"09:00\", \"endTime\": \"19:00\", \"breakStart\": \"12:00\", \"breakEnd\": \"13:30\" },\n    { \"weekday\": 4, \"startTime\": \"09:00\", \"endTime\": \"19:00\", \"breakStart\": \"12:00\", \"breakEnd\": \"13:30\" },\n    { \"weekday\": 5, \"startTime\": \"09:00\", \"endTime\": \"19:00\", \"breakStart\": \"12:00\", \"breakEnd\": \"13:30\" },\n    { \"weekday\": 6, \"startTime\": \"09:00\", \"endTime\": \"17:00\", \"breakStart\": \"12:00\", \"breakEnd\": \"13:00\" }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals/{{professionalId}}/working-hours",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals",
+                "{{professionalId}}",
+                "working-hours"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Registrar Folga / Bloqueio (Time Off -> 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (body?.data?.id) {",
+                  "  pm.collectionVariables.set('timeOffId', body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"2026-12-20T12:00:00.000Z\",\n  \"endsAt\": \"2026-12-20T22:00:00.000Z\",\n  \"reason\": \"Folga de domingo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals/{{professionalId}}/time-off",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals",
+                "{{professionalId}}",
+                "time-off"
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. Remover Folga / Bloqueio",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals/{{professionalId}}/time-off/{{timeOffId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals",
+                "{{professionalId}}",
+                "time-off",
+                "{{timeOffId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Atualizar preço do serviço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Atualiza o preco em centavos', function () { pm.expect(pm.response.json().data.priceCents).to.eql(5500); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/services/{{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "services",
+                "{{serviceId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priceCents\": 5500\n}"
+            }
+          }
+        },
+        {
+          "name": "9. Listar profissionais",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals"
+              ]
+            }
+          }
+        },
+        {
+          "name": "10. Atualizar profissional",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals/{{professionalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals",
+                "{{professionalId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Profissional atualizado\"\n}"
+            }
+          }
+        },
+        {
+          "name": "11. Barbeiro tentando atualizar serviço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Retorna FORBIDDEN', function () { pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{barberAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/services/{{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "services",
+                "{{serviceId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priceCents\": 6000\n}"
+            }
+          }
+        },
+        {
+          "name": "12. Barbeiro tentando atualizar profissional",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Retorna FORBIDDEN', function () { pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{barberAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals/{{professionalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals",
+                "{{professionalId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alteracao proibida\"\n}"
+            }
+          }
+        },
+        {
+          "name": "13. Desativar serviço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Servico fica inativo', function () { pm.expect(pm.response.json().data.active).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/services/{{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "services",
+                "{{serviceId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Customers & Scheduling (Etapa 3)",
+      "description": "Fa?a login como owner e execute as requisi??es de cria??o de servi?o, profissional, v?nculo e expediente da pasta 08. Use um servi?o ativo. Configure bookingDate, bookingRangeFrom e bookingRangeTo para um dia local com expediente e anteced?ncia v?lida. Para os cen?rios 403, fa?a login como barbeiro na pasta 05.",
+      "item": [
+        {
+          "name": "Consultar hor?rios livres",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Tem hor?rio livre para o roteiro', function () { pm.expect(data.slots).not.to.be.empty; });",
+                  "if (data.slots.length) pm.collectionVariables.set('bookingStartsAt', data.slots[0].startsAt);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/appointments/availability?date={{bookingDate}}&professionalId={{professionalId}}&serviceIds={{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "appointments",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{bookingDate}}"
+                },
+                {
+                  "key": "professionalId",
+                  "value": "{{professionalId}}"
+                },
+                {
+                  "key": "serviceIds",
+                  "value": "{{serviceId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar reserva manual",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('bookingIdempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "var data = pm.response.json().data;",
+                  "pm.collectionVariables.set('appointmentId', data.id);",
+                  "pm.collectionVariables.set('bookingCustomerId', data.customerId);",
+                  "pm.test('Status da agenda e da comanda', function () { pm.expect(data.status).to.eql('confirmed'); pm.expect(data.financialStatus).to.eql('unpaid'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bookingIdempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "appointments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Cliente da agenda\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": true\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Reenviar a reserva com a mesma chave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Mant?m o ID da reserva', function () { pm.expect(data.id).to.eql(pm.collectionVariables.get('appointmentId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bookingIdempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "appointments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Cliente da agenda\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": true\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Reaproveitar chave com dados diferentes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Conflito de idempot?ncia', function () { pm.expect(pm.response.json().error.code).to.eql('IDEMPOTENCY_CONFLICT'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bookingIdempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "appointments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Outro nome\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": true\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Disputar hor?rio ocupado com outra chave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Hor?rio indispon?vel', function () { pm.expect(pm.response.json().error.code).to.eql('SLOT_UNAVAILABLE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "appointments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Cliente da agenda\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": true\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar agenda",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Inclui a reserva criada', function () { pm.expect(data.some(item => item.id === pm.collectionVariables.get('appointmentId'))).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/appointments?from={{bookingRangeFrom}}&to={{bookingRangeTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{bookingRangeFrom}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{bookingRangeTo}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Iniciar atendimento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Acrescentar servi?o",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Extra sem desconto', function () { pm.expect(data.items.some(item => item.isExtra && item.discountCents === 0)).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/appointments/{{appointmentId}}/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "appointments",
+                "{{appointmentId}}",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": \"{{serviceId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Aplicar desconto manual",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Desconto auditado', function () { pm.expect(data.timeline.some(item => item.action === 'appointment.manual_discount')).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/appointments/{{appointmentId}}/manual-discount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "appointments",
+                "{{appointmentId}}",
+                "manual-discount"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amountCents\": 500,\n  \"reason\": \"Cortesia no balc?o\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Buscar cliente por telefone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/customers?search=82999991234",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "customers"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "82999991234"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar hist?rico do cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/customers/{{bookingCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "customers",
+                "{{bookingCustomerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remover consentimento de WhatsApp",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Opt-out registrado', function () { pm.expect(data.whatsappOptIn).to.eql(false); pm.expect(data.optOutAt).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/customers/{{bookingCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "customers",
+                "{{bookingCustomerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"whatsappOptIn\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Bloquear edi??o de cliente pelo barbeiro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{barberAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/customers/{{bookingCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "customers",
+                "{{bookingCustomerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"whatsappOptIn\": true\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Reserva P?blica no Local (Etapa 4)",
+      "description": "Configure publicSlug, bookingDate e serviceId com uma barbearia e um servi?o ativo. Use uma data futura com expediente e hor?rios dispon?veis.",
+      "item": [
+        {
+          "name": "Abrir vitrine pelo slug",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Vitrine do slug solicitado', function () { pm.expect(data.tenant.slug).to.eql(pm.variables.get('publicSlug')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Encontrar hor?rio com qualquer profissional",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('H? hor?rio dispon?vel', function () { pm.expect(data.slots).not.to.be.empty; });",
+                  "if (data.slots.length) { pm.collectionVariables.set('publicProfessionalId', data.slots[0].professionalId); pm.collectionVariables.set('publicStartsAt', data.slots[0].startsAt); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/availability?date={{bookingDate}}&professionalId=any&serviceIds={{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{bookingDate}}"
+                },
+                {
+                  "key": "professionalId",
+                  "value": "any"
+                },
+                {
+                  "key": "serviceIds",
+                  "value": "{{serviceId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comparar cota??o oficial",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Pagamento local sem desconto antecipado', function () { pm.expect(data.onSite.totalDiscountCents).to.eql(0); });",
+                  "pm.collectionVariables.set('publicQuoteTotal', data.onSite.totalNetCents);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/quote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "quote"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"professionalId\": \"{{publicProfessionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirmar reserva para pagar na barbearia",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('publicBookingKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Reserva confirmada com o pre?o da cota??o', function () { pm.expect(data.status).to.eql('confirmed'); pm.expect(data.financialStatus).to.eql('unpaid'); pm.expect(data.totalNetCents).to.eql(Number(pm.collectionVariables.get('publicQuoteTotal'))); });",
+                  "pm.collectionVariables.set('publicAppointmentId', data.appointmentId); pm.collectionVariables.set('publicStatusToken', data.statusToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{publicBookingKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"professionalId\": \"{{publicProfessionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{publicStartsAt}}\",\n  \"paymentMode\": \"on_site\",\n  \"customer\": {\n    \"name\": \"Cliente do site\",\n    \"phoneE164\": \"+5582999993210\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Reenviar a mesma chave e preservar a reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Preserva ID e credencial', function () { pm.expect(data.appointmentId).to.eql(pm.collectionVariables.get('publicAppointmentId')); pm.expect(data.statusToken).to.eql(pm.collectionVariables.get('publicStatusToken')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{publicBookingKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"professionalId\": \"{{publicProfessionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{publicStartsAt}}\",\n  \"paymentMode\": \"on_site\",\n  \"customer\": {\n    \"name\": \"Cliente do site\",\n    \"phoneE164\": \"+5582999993210\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Consultar status com credencial",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Resposta cont?m somente campos de status', function () { pm.expect(data).to.have.all.keys('appointmentId', 'status', 'financialStatus', 'holdExpiresAt'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{publicStatusToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/bookings/{{publicAppointmentId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "bookings",
+                "{{publicAppointmentId}}",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bloquear consulta sem credencial",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/bookings/{{publicAppointmentId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "bookings",
+                "{{publicAppointmentId}}",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rejeitar checkout online antes da integra??o PSP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Pagamento fora do contrato da etapa', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"professionalId\": \"{{publicProfessionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{publicStartsAt}}\",\n  \"paymentMode\": \"prepaid_full\",\n  \"customer\": {\n    \"name\": \"Cliente do site\",\n    \"phoneE164\": \"+5582999993210\"\n  },\n  \"paymentMethod\": \"pix\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - OTP e ?rea do Cliente (Etapa 4)",
+      "description": "Configure publicSlug e otpPhoneE164 com um cliente que tem reserva no tenant. Solicitar o c?digo envia WhatsApp quando o template customer_otp estiver ativo. Informe temporariamente otpCode com o c?digo recebido, sem salvar o c?digo na collection. Configure otpAppointmentId e otpNewStartsAt para uma reserva futura do mesmo cliente.",
+      "item": [
+        {
+          "name": "Solicitar OTP via WhatsApp",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/otp/request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "otp",
+                "request"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneE164\": \"{{otpPhoneE164}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Resposta gen?rica sem c?digo', function () { pm.expect(pm.response.json().data).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validar OTP e obter token do cliente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/otp/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "otp",
+                "verify"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneE164\": \"{{otpPhoneE164}}\",\n  \"code\": \"{{otpCode}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('customerOtpToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Impedir reuso do mesmo OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/otp/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "otp",
+                "verify"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneE164\": \"{{otpPhoneE164}}\",\n  \"code\": \"{{otpCode}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bloquear consulta sem sess?o do cliente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/my-bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "my-bookings"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar reservas pr?prias",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerOtpToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/my-bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "my-bookings"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remarcar reserva pr?pria",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerOtpToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/my-bookings/{{otpAppointmentId}}/reschedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "my-bookings",
+                "{{otpAppointmentId}}",
+                "reschedule"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{otpNewStartsAt}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar reserva pr?pria",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerOtpToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/my-bookings/{{otpAppointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{publicSlug}}",
+                "my-bookings",
+                "{{otpAppointmentId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Agenda foi cancelada', function () { pm.expect(pm.response.json().data.status).to.eql('cancelled'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

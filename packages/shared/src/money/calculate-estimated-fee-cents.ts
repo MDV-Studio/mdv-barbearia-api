@@ -1,7 +1,3 @@
-/**
- * Calcula a taxa estimada em centavos para maquinetas manuais (RN25).
- * Arredonda para o centavo mais próximo no custo da taxa da adquirente.
- */
 export function calculateEstimatedFeeCents(
   grossCents: number,
   feePercent: number,
