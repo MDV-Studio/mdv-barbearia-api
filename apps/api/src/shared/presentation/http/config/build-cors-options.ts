@@ -1,6 +1,10 @@
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
 
-const DEFAULT_DEV_ORIGINS = ['http://localhost:3000'];
+const DEFAULT_DEV_ORIGINS = [
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'http://localhost:3123',
+];
 
 export function buildCorsOptions(rawOrigins?: string): CorsOptions {
   const allowedOrigins = (rawOrigins ?? '')

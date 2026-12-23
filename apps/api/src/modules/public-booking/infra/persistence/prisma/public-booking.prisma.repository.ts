@@ -35,7 +35,15 @@ export class PublicBookingPrismaRepository implements PublicBookingRepository {
       }),
       db.tenantSettings.findUnique({
         where: { tenantId },
-        select: { prepayDiscountMethods: true, defaultPrepayDiscountPercent: true, prepayDiscountPixPercent: true },
+        select: {
+          prepayDiscountMethods: true,
+          defaultPrepayDiscountPercent: true,
+          prepayDiscountPixPercent: true,
+          holdMinutes: true,
+          maxAdvanceDays: true,
+          minNoticeMinutes: true,
+          cancelDeadlineHours: true,
+        },
       }),
       db.service.findMany({
         where: { tenantId, active: true },
@@ -82,6 +90,12 @@ export class PublicBookingPrismaRepository implements PublicBookingRepository {
         longitude: profile.longitude?.toNumber() ?? null,
       } : null,
       discountBanner: { enabled: maxPercent > 0, maxPercent, eligibleMethods },
+      settings: {
+        holdMinutes: settings?.holdMinutes ?? 10,
+        maxAdvanceDays: settings?.maxAdvanceDays ?? 30,
+        minNoticeMinutes: settings?.minNoticeMinutes ?? 60,
+        cancelDeadlineHours: settings?.cancelDeadlineHours ?? 4,
+      },
       services: publicServices,
       professionals: professionals.map(({ professionalServices, ...professional }) => ({
         ...professional, serviceIds: professionalServices.map(({ serviceId }) => serviceId),

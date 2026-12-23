@@ -41,6 +41,7 @@ AGENTS.md
 CLAUDE.md
 GEMINI.md
 .agents/
+.ag-kit-backups/
 .claude/
 .cursor/
 .gemini/

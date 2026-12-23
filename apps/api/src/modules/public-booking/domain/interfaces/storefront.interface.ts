@@ -19,6 +19,12 @@ export interface Storefront {
     gallery: unknown;
   } | null;
   discountBanner: { enabled: boolean; maxPercent: number; eligibleMethods: PaymentMethod[] };
+  settings: {
+    holdMinutes: number;
+    maxAdvanceDays: number;
+    minNoticeMinutes: number;
+    cancelDeadlineHours: number;
+  };
   services: {
     id: string;
     name: string;

@@ -13,6 +13,7 @@
     "test": "turbo run test",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
+    "db:seed": "node postman/seed.mjs",
     "db:studio": "npm --workspace @mdv-barbearia-api/api run prisma:studio"
   },
   "devDependencies": {

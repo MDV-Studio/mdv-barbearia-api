@@ -17,6 +17,12 @@ export const storefrontDataSchema = z.object({
   discountBanner: z.object({
     enabled: z.boolean(), maxPercent: z.number().nonnegative(), eligibleMethods: z.array(z.nativeEnum(PaymentMethod)),
   }).strict(),
+  settings: z.object({
+    holdMinutes: z.number().int().positive(),
+    maxAdvanceDays: z.number().int().positive(),
+    minNoticeMinutes: z.number().int().nonnegative(),
+    cancelDeadlineHours: z.number().int().nonnegative(),
+  }).strict(),
   services: z.array(z.object({
     id: uuid, name: z.string(), description: nullableText, category: nullableText,
     durationMin: z.number().int().positive(), priceCents: z.number().int().nonnegative(),

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "9f6b4b32-7c94-4d3e-8d1a-22c4a8d1f001",
     "name": "mdv-barbearia-api",
-    "description": "Collection oficial para testar todos os endpoints da mdv-barbearia-api (Health, Auth JWT RS256, Refresh Rotation via Cookie HttpOnly, RBAC, Validação Zod e Envelope ApiSuccessResponse/ApiErrorResponse).",
+    "description": "Roteiro manual do backend. Consulte postman/README.md para ordem, pré-requisitos e checklist. Use apenas dados descartáveis em ambiente local ou de homologação.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -70,9 +70,237 @@
       "key": "timeOffId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "bookingDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingRangeFrom",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingRangeTo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingStartsAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingIdempotencyKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingCustomerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "appointmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publicProfessionalId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publicStartsAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publicBookingKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publicAppointmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publicStatusToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publicQuoteTotal",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otpPhoneE164",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otpCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customerOtpToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otpAppointmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otpNewStartsAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otpBookingKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secondTenantSlug",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secondOwnerEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secondAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "handoffSessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "whatsappPhoneNumberId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "whatsappWabaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "whatsappDisplayPhone",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "whatsappAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "whatsappVerifyToken",
+      "value": "change-me-whatsapp-verify-token",
+      "type": "string"
+    },
+    {
+      "key": "resetToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "newOwnerPassword",
+      "value": "NovoAcessoPostman@2026",
+      "type": "string"
+    },
+    {
+      "key": "allowedOrigin",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "blockedOrigin",
+      "value": "https://site-nao-autorizado.example",
+      "type": "string"
+    },
+    {
+      "key": "barberEmail",
+      "value": "barbeiro@example.com",
+      "type": "string"
+    },
+    {
+      "key": "timeOffStartsAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "timeOffEndsAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publicSlug",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
+    {
+      "name": "00 - Preparar execução",
+      "description": "Gera dados isolados para a rodada manual.",
+      "item": [
+        {
+          "name": "Gerar dados de uma rodada nova",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Use para uma barbearia descartável. Para SMTP, troque ownerEmail por uma caixa de teste que você consiga abrir, antes de registrar."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = pm.variables.replaceIn('{{$guid}}').slice(0, 8);",
+                  "const date = new Date(Date.now() + 3 * 86400000);",
+                  "if (date.getUTCDay() === 0) date.setUTCDate(date.getUTCDate() + 1);",
+                  "const day = date.toISOString().slice(0, 10);",
+                  "pm.collectionVariables.set('tenantSlug', 'mdv-postman-' + suffix);",
+                  "pm.collectionVariables.set('ownerEmail', 'owner-' + suffix + '@example.com');",
+                  "pm.collectionVariables.set('barberEmail', 'barber-' + suffix + '@example.com');",
+                  "pm.collectionVariables.set('secondTenantSlug', 'mdv-isolado-' + suffix);",
+                  "pm.collectionVariables.set('secondOwnerEmail', 'outro-' + suffix + '@example.com');",
+                  "pm.collectionVariables.set('bookingDate', day);",
+                  "pm.collectionVariables.set('bookingRangeFrom', day + 'T03:00:00.000Z');",
+                  "date.setUTCDate(date.getUTCDate() + 1);",
+                  "pm.collectionVariables.set('bookingRangeTo', date.toISOString().slice(0, 10) + 'T03:00:00.000Z');",
+                  "for (const key of ['accessToken','barberAccessToken','secondAccessToken','customerOtpToken','otpCode','resetToken','serviceId','professionalId','appointmentId','publicAppointmentId','handoffSessionId','otpAppointmentId','otpNewStartsAt']) pm.collectionVariables.unset(key);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "01 - Health",
       "item": [
@@ -791,7 +1019,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"barbeiro@mdvbarbearia.com.br\",\n  \"role\": \"professional\",\n  \"canRegisterPayments\": false,\n  \"expiresInHours\": 72\n}"
+              "raw": "{\n  \"email\": \"{{barberEmail}}\",\n  \"role\": \"professional\",\n  \"canRegisterPayments\": false,\n  \"expiresInHours\": 72\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/invites",
@@ -1151,7 +1379,7 @@
       "name": "07 - WhatsApp Cloud API & Chatbot (Spec 08)",
       "item": [
         {
-          "name": "PUT Configurar Conta WhatsApp (AES-256-GCM — Owner)",
+          "name": "Configurar conta WhatsApp de homologação",
           "event": [
             {
               "listen": "test",
@@ -1163,7 +1391,7 @@
                   "});",
                   "const body = pm.response.json();",
                   "pm.test('Conta configurada com botEnabled', function () {",
-                  "  pm.expect(body.data.phoneNumberId).to.eql('109876543210123');",
+                  "  pm.expect(body.data.phoneNumberId).to.eql(pm.variables.get('whatsappPhoneNumberId'));",
                   "  pm.expect(body.data.botEnabled).to.eql(true);",
                   "});"
                 ]
@@ -1184,7 +1412,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"wabaId\": \"123456789012345\",\n  \"phoneNumberId\": \"109876543210123\",\n  \"displayPhoneNumber\": \"+55 82 99999-0000\",\n  \"accessToken\": \"EAAG_TEST_TOKEN_EXEMPLO_PARA_DESENVOLVIMENTO_123456\",\n  \"botEnabled\": true,\n  \"skipHealthCheck\": true\n}"
+              "raw": "{\n  \"wabaId\": \"{{whatsappWabaId}}\",\n  \"phoneNumberId\": \"{{whatsappPhoneNumberId}}\",\n  \"displayPhoneNumber\": \"{{whatsappDisplayPhone}}\",\n  \"accessToken\": \"{{whatsappAccessToken}}\",\n  \"botEnabled\": true,\n  \"skipHealthCheck\": false\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/admin/whatsapp/account",
@@ -1260,7 +1488,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=change-me-whatsapp-verify-token&hub.challenge=challenge_ok_123",
+              "raw": "{{baseUrl}}/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token={{whatsappVerifyToken}}&hub.challenge=challenge_ok_123",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1275,7 +1503,7 @@
                 },
                 {
                   "key": "hub.verify_token",
-                  "value": "change-me-whatsapp-verify-token"
+                  "value": "{{whatsappVerifyToken}}"
                 },
                 {
                   "key": "hub.challenge",
@@ -1300,7 +1528,8 @@
                   "pm.test('Retorna fila de handoffs humanos', function () {",
                   "  pm.expect(body.data.items).to.be.an('array');",
                   "  pm.expect(body.data.total).to.be.a('number');",
-                  "});"
+                  "});",
+                  "if (pm.response.code < 300) { const session = pm.response.json().data.items[0]; if (session) { pm.collectionVariables.set('handoffSessionId', session.id); } }"
                 ]
               }
             }
@@ -1325,6 +1554,51 @@
               ]
             }
           }
+        },
+        {
+          "name": "Rejeitar challenge com token incorreto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=token-invalido-postman&hub.challenge=teste"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolver handoff existente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/bot/handoffs/{{handoffSessionId}}/resolve",
+            "description": "Gere um handoff via conversa com o bot e liste a fila primeiro."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Handoff resolvido\", () => { pm.expect(pm.response.json().data.handoffStatus).to.eql('bot'); pm.expect(pm.response.json().data.handoffResolvedByUserId).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1552,6 +1826,17 @@
           "name": "6. Registrar Folga / Bloqueio (Time Off -> 201)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const day = pm.variables.get('bookingDate') || new Date(Date.now() + 3 * 86400000).toISOString().slice(0,10);",
+                  "pm.collectionVariables.set('timeOffStartsAt', day + 'T12:00:00.000Z');",
+                  "pm.collectionVariables.set('timeOffEndsAt', day + 'T13:00:00.000Z');"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1581,7 +1866,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"startsAt\": \"2026-12-20T12:00:00.000Z\",\n  \"endsAt\": \"2026-12-20T22:00:00.000Z\",\n  \"reason\": \"Folga de domingo\"\n}"
+              "raw": "{\n  \"startsAt\": \"{{timeOffStartsAt}}\",\n  \"endsAt\": \"{{timeOffEndsAt}}\",\n  \"reason\": \"Bloqueio de teste\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/admin/professionals/{{professionalId}}/time-off",
@@ -1836,51 +2121,33 @@
               "raw": "{\n  \"name\": \"Alteracao proibida\"\n}"
             }
           }
-        },
-        {
-          "name": "13. Desativar serviço",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Servico fica inativo', function () { pm.expect(pm.response.json().data.active).to.eql(false); });"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{accessToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/admin/services/{{serviceId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "services",
-                "{{serviceId}}"
-              ]
-            }
-          }
         }
       ]
     },
     {
       "name": "09 - Customers & Scheduling (Etapa 3)",
-      "description": "Fa?a login como owner e execute as requisi??es de cria??o de servi?o, profissional, v?nculo e expediente da pasta 08. Use um servi?o ativo. Configure bookingDate, bookingRangeFrom e bookingRangeTo para um dia local com expediente e anteced?ncia v?lida. Para os cen?rios 403, fa?a login como barbeiro na pasta 05.",
+      "description": "Fa?a login como owner e execute as requisi??es de cria??o de serviço, profissional, v?nculo e expediente da pasta 08. Use um serviço ativo. Configure bookingDate, bookingRangeFrom e bookingRangeTo para um dia local com expediente e anteced?ncia v?lida. Para os cen?rios 403, fa?a login como barbeiro na pasta 05.",
       "item": [
         {
-          "name": "Consultar hor?rios livres",
+          "name": "Consultar horários livres",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('bookingDate')) {",
+                  "  const date = new Date(Date.now() + 3 * 86400000);",
+                  "  if (date.getUTCDay() === 0) date.setUTCDate(date.getUTCDate() + 1);",
+                  "  const day = date.toISOString().slice(0, 10);",
+                  "  pm.collectionVariables.set('bookingDate', day);",
+                  "  pm.collectionVariables.set('bookingRangeFrom', day + 'T03:00:00.000Z');",
+                  "  date.setUTCDate(date.getUTCDate() + 1);",
+                  "  pm.collectionVariables.set('bookingRangeTo', date.toISOString().slice(0, 10) + 'T03:00:00.000Z');",
+                  "}"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1888,7 +2155,7 @@
                 "exec": [
                   "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
                   "var data = pm.response.json().data;",
-                  "pm.test('Tem hor?rio livre para o roteiro', function () { pm.expect(data.slots).not.to.be.empty; });",
+                  "pm.test('Tem horário livre para o roteiro', function () { pm.expect(data.slots).not.to.be.empty; });",
                   "if (data.slots.length) pm.collectionVariables.set('bookingStartsAt', data.slots[0].startsAt);"
                 ]
               }
@@ -1983,7 +2250,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Cliente da agenda\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": true\n  }\n}"
+              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Cliente da agenda\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": false\n  }\n}"
             }
           }
         },
@@ -1997,7 +2264,7 @@
                 "exec": [
                   "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
                   "var data = pm.response.json().data;",
-                  "pm.test('Mant?m o ID da reserva', function () { pm.expect(data.id).to.eql(pm.collectionVariables.get('appointmentId')); });"
+                  "pm.test('Mantém o ID da reserva', function () { pm.expect(data.id).to.eql(pm.collectionVariables.get('appointmentId')); });"
                 ]
               }
             }
@@ -2030,7 +2297,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Cliente da agenda\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": true\n  }\n}"
+              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Cliente da agenda\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": false\n  }\n}"
             }
           }
         },
@@ -2043,7 +2310,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
-                  "pm.test('Conflito de idempot?ncia', function () { pm.expect(pm.response.json().error.code).to.eql('IDEMPOTENCY_CONFLICT'); });"
+                  "pm.test('Conflito de idempotência', function () { pm.expect(pm.response.json().error.code).to.eql('IDEMPOTENCY_CONFLICT'); });"
                 ]
               }
             }
@@ -2076,12 +2343,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Outro nome\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": true\n  }\n}"
+              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Outro nome\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": false\n  }\n}"
             }
           }
         },
         {
-          "name": "Disputar hor?rio ocupado com outra chave",
+          "name": "Disputar horário ocupado com outra chave",
           "event": [
             {
               "listen": "test",
@@ -2089,7 +2356,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
-                  "pm.test('Hor?rio indispon?vel', function () { pm.expect(pm.response.json().error.code).to.eql('SLOT_UNAVAILABLE'); });"
+                  "pm.test('Hor?rio indisponível', function () { pm.expect(pm.response.json().error.code).to.eql('SLOT_UNAVAILABLE'); });"
                 ]
               }
             }
@@ -2122,7 +2389,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Cliente da agenda\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": true\n  }\n}"
+              "raw": "{\n  \"source\": \"manual\",\n  \"professionalId\": \"{{professionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{bookingStartsAt}}\",\n  \"customer\": {\n    \"name\": \"Cliente da agenda\",\n    \"phoneE164\": \"+5582999991234\",\n    \"whatsappOptIn\": false\n  }\n}"
             }
           }
         },
@@ -2248,7 +2515,7 @@
           }
         },
         {
-          "name": "Acrescentar servi?o",
+          "name": "Acrescentar serviço",
           "event": [
             {
               "listen": "test",
@@ -2333,7 +2600,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"amountCents\": 500,\n  \"reason\": \"Cortesia no balc?o\"\n}"
+              "raw": "{\n  \"amountCents\": 500,\n  \"reason\": \"Cortesia no balcão\"\n}"
             }
           }
         },
@@ -2377,7 +2644,7 @@
           }
         },
         {
-          "name": "Consultar hist?rico do cliente",
+          "name": "Consultar histórico do cliente",
           "event": [
             {
               "listen": "test",
@@ -2455,7 +2722,7 @@
           }
         },
         {
-          "name": "Bloquear edi??o de cliente pelo barbeiro",
+          "name": "Bloquear edição de cliente pelo barbeiro",
           "event": [
             {
               "listen": "test",
@@ -2492,15 +2759,15 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"whatsappOptIn\": true\n}"
+              "raw": "{\n  \"whatsappOptIn\": false\n}"
             }
           }
         }
       ]
     },
     {
-      "name": "10 - Reserva P?blica no Local (Etapa 4)",
-      "description": "Configure publicSlug, bookingDate e serviceId com uma barbearia e um servi?o ativo. Use uma data futura com expediente e hor?rios dispon?veis.",
+      "name": "10 - Reserva Pública no Local (Etapa 4)",
+      "description": "Configure publicSlug, bookingDate e serviceId com uma barbearia e um serviço ativo. Use uma data futura com expediente e horários dispon?veis.",
       "item": [
         {
           "name": "Abrir vitrine pelo slug",
@@ -2527,13 +2794,13 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}"
+                "{{tenantSlug}}"
               ]
             }
           }
         },
         {
-          "name": "Encontrar hor?rio com qualquer profissional",
+          "name": "Encontrar horário com qualquer profissional",
           "event": [
             {
               "listen": "test",
@@ -2542,7 +2809,7 @@
                 "exec": [
                   "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
                   "var data = pm.response.json().data;",
-                  "pm.test('H? hor?rio dispon?vel', function () { pm.expect(data.slots).not.to.be.empty; });",
+                  "pm.test('Há horário dispon?vel', function () { pm.expect(data.slots).not.to.be.empty; });",
                   "if (data.slots.length) { pm.collectionVariables.set('publicProfessionalId', data.slots[0].professionalId); pm.collectionVariables.set('publicStartsAt', data.slots[0].startsAt); }"
                 ]
               }
@@ -2558,7 +2825,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "availability"
               ],
               "query": [
@@ -2579,7 +2846,7 @@
           }
         },
         {
-          "name": "Comparar cota??o oficial",
+          "name": "Comparar cotação oficial",
           "event": [
             {
               "listen": "test",
@@ -2609,7 +2876,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "quote"
               ]
             },
@@ -2638,7 +2905,7 @@
                 "exec": [
                   "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
                   "var data = pm.response.json().data;",
-                  "pm.test('Reserva confirmada com o pre?o da cota??o', function () { pm.expect(data.status).to.eql('confirmed'); pm.expect(data.financialStatus).to.eql('unpaid'); pm.expect(data.totalNetCents).to.eql(Number(pm.collectionVariables.get('publicQuoteTotal'))); });",
+                  "pm.test('Reserva confirmada com o preço da cotação', function () { pm.expect(data.status).to.eql('confirmed'); pm.expect(data.financialStatus).to.eql('unpaid'); pm.expect(data.totalNetCents).to.eql(Number(pm.collectionVariables.get('publicQuoteTotal'))); });",
                   "pm.collectionVariables.set('publicAppointmentId', data.appointmentId); pm.collectionVariables.set('publicStatusToken', data.statusToken);"
                 ]
               }
@@ -2663,7 +2930,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "bookings"
               ]
             },
@@ -2707,7 +2974,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "bookings"
               ]
             },
@@ -2727,7 +2994,7 @@
                 "exec": [
                   "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
                   "var data = pm.response.json().data;",
-                  "pm.test('Resposta cont?m somente campos de status', function () { pm.expect(data).to.have.all.keys('appointmentId', 'status', 'financialStatus', 'holdExpiresAt'); });"
+                  "pm.test('Resposta contém somente campos de status', function () { pm.expect(data).to.have.all.keys('appointmentId', 'status', 'financialStatus', 'holdExpiresAt'); });"
                 ]
               }
             }
@@ -2747,7 +3014,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "bookings",
                 "{{publicAppointmentId}}",
                 "status"
@@ -2778,7 +3045,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "bookings",
                 "{{publicAppointmentId}}",
                 "status"
@@ -2819,7 +3086,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "bookings"
               ]
             },
@@ -2829,12 +3096,121 @@
             }
           }
         }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('publicSlug')) pm.variables.set('publicSlug', pm.variables.get('tenantSlug'));"
+            ]
+          }
+        }
       ]
     },
     {
-      "name": "11 - OTP e ?rea do Cliente (Etapa 4)",
-      "description": "Configure publicSlug e otpPhoneE164 com um cliente que tem reserva no tenant. Solicitar o c?digo envia WhatsApp quando o template customer_otp estiver ativo. Informe temporariamente otpCode com o c?digo recebido, sem salvar o c?digo na collection. Configure otpAppointmentId e otpNewStartsAt para uma reserva futura do mesmo cliente.",
+      "name": "11 - OTP e Área do Cliente (Etapa 4)",
+      "description": "Configure publicSlug e otpPhoneE164 com um cliente que tem reserva no tenant. Solicitar o código envia WhatsApp quando o template customer_otp estiver ativo. Informe temporariamente otpCode com o código recebido, sem salvar o código na collection. Configure otpAppointmentId e otpNewStartsAt para uma reserva futura do mesmo cliente.",
       "item": [
+        {
+          "name": "Buscar horário para preparar a reserva OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json().data;",
+                  "pm.test('Há horário dispon?vel', function () { pm.expect(data.slots).not.to.be.empty; });",
+                  "if (data.slots.length) { pm.collectionVariables.set('publicProfessionalId', data.slots[0].professionalId); pm.collectionVariables.set('publicStartsAt', data.slots[0].startsAt); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/availability?date={{bookingDate}}&professionalId=any&serviceIds={{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{tenantSlug}}",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{bookingDate}}"
+                },
+                {
+                  "key": "professionalId",
+                  "value": "any"
+                },
+                {
+                  "key": "serviceIds",
+                  "value": "{{serviceId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Preparar reserva para o número que recebe OTP",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('otpBookingKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('otpAppointmentId', pm.response.json().data.appointmentId); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{otpBookingKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{tenantSlug}}",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"professionalId\": \"{{publicProfessionalId}}\",\n  \"serviceIds\": [\n    \"{{serviceId}}\"\n  ],\n  \"startsAt\": \"{{publicStartsAt}}\",\n  \"paymentMode\": \"on_site\",\n  \"customer\": {\n    \"name\": \"Cliente do site\",\n    \"phoneE164\": \"{{otpPhoneE164}}\"\n  }\n}"
+            }
+          }
+        },
         {
           "name": "Solicitar OTP via WhatsApp",
           "request": {
@@ -2852,7 +3228,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "otp",
                 "request"
               ]
@@ -2869,7 +3245,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Resposta gen?rica sem c?digo', function () { pm.expect(pm.response.json().data).to.eql(null); });"
+                  "pm.test('Resposta genérica sem código', function () { pm.expect(pm.response.json().data).to.eql(null); });"
                 ]
               }
             }
@@ -2892,7 +3268,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "otp",
                 "verify"
               ]
@@ -2932,7 +3308,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "otp",
                 "verify"
               ]
@@ -2966,7 +3342,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "my-bookings"
               ]
             }
@@ -2984,7 +3360,7 @@
           ]
         },
         {
-          "name": "Listar reservas pr?prias",
+          "name": "Listar reservas próprias",
           "request": {
             "method": "GET",
             "header": [
@@ -3000,7 +3376,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "my-bookings"
               ]
             }
@@ -3018,7 +3394,51 @@
           ]
         },
         {
-          "name": "Remarcar reserva pr?pria",
+          "name": "Buscar novo horário antes de remarcar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) { const slot = pm.response.json().data.slots.find(slot => slot.professionalId === pm.variables.get('publicProfessionalId')); pm.test(\"Há outro horário livre\", () => { pm.expect(slot).to.exist; }); if (slot) { pm.collectionVariables.set('otpNewStartsAt', slot.startsAt); } }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/{{publicSlug}}/availability?date={{bookingDate}}&professionalId=any&serviceIds={{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "{{tenantSlug}}",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{bookingDate}}"
+                },
+                {
+                  "key": "professionalId",
+                  "value": "any"
+                },
+                {
+                  "key": "serviceIds",
+                  "value": "{{serviceId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remarcar reserva própria",
           "request": {
             "method": "PATCH",
             "header": [
@@ -3038,7 +3458,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "my-bookings",
                 "{{otpAppointmentId}}",
                 "reschedule"
@@ -3062,7 +3482,7 @@
           ]
         },
         {
-          "name": "Cancelar reserva pr?pria",
+          "name": "Cancelar reserva própria",
           "request": {
             "method": "DELETE",
             "header": [
@@ -3078,7 +3498,7 @@
               ],
               "path": [
                 "public",
-                "{{publicSlug}}",
+                "{{tenantSlug}}",
                 "my-bookings",
                 "{{otpAppointmentId}}"
               ]
@@ -3096,6 +3516,382 @@
               }
             }
           ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('publicSlug')) pm.variables.set('publicSlug', pm.variables.get('tenantSlug'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - CORS e isolamento",
+      "description": "Crie o segundo tenant depois do roteiro de agenda e rode o CORS com o Origin configurado na API.",
+      "item": [
+        {
+          "name": "CORS da origem permitida",
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{allowedOrigin}}"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              }
+            ],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "pm.test(\"Origem e credenciais autorizadas\", () => { pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql(pm.variables.get('allowedOrigin')); pm.expect(pm.response.headers.get('Access-Control-Allow-Credentials')).to.eql('true'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CORS da origem não permitida",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{blockedOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/health",
+            "description": "A API pode responder com erro ao negar o Origin. O critério de CORS é a ausência de Access-Control-Allow-Origin; observe também o status HTTP."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Navegador não autoriza a leitura\", () => { pm.expect(pm.response.headers.has('Access-Control-Allow-Origin')).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar tenant B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register-tenant",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantName\": \"Barbearia isolamento Postman\",\n  \"slug\": \"{{secondTenantSlug}}\",\n  \"ownerEmail\": \"{{secondOwnerEmail}}\",\n  \"password\": \"{{ownerPassword}}\",\n  \"timezone\": \"America/Maceio\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login do tenant B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantSlug\": \"{{secondTenantSlug}}\",\n  \"email\": \"{{secondOwnerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('secondAccessToken', pm.response.json().data.accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tenant B não pode consultar a reserva A",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{secondAccessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/appointments/{{appointmentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "13 - Recuperação de senha SMTP",
+      "description": "Execute por último. Use uma conta descartável com e-mail acessível. Preencha resetToken com o valor recebido antes de confirmar.",
+      "item": [
+        {
+          "name": "Solicitar recuperação",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password-reset/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantSlug\": \"{{tenantSlug}}\",\n  \"email\": \"{{ownerEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Resposta sem cache\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar com token recebido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password-reset/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantSlug\": \"{{tenantSlug}}\",\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newOwnerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Impedir reuso do token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password-reset/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantSlug\": \"{{tenantSlug}}\",\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newOwnerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Senha antiga é rejeitada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantSlug\": \"{{tenantSlug}}\",\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entrar com a nova senha",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantSlug\": \"{{tenantSlug}}\",\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{newOwnerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('accessToken', pm.response.json().data.accessToken); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "14 - Limpeza opcional",
+      "description": "Execute apenas no ambiente de testes, depois das reservas.",
+      "item": [
+        {
+          "name": "Desativar serviço de teste após reservas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Servico fica inativo', function () { pm.expect(pm.response.json().data.active).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/services/{{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "services",
+                "{{serviceId}}"
+              ]
+            }
+          }
         }
       ]
     }

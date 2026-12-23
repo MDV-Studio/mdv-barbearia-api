@@ -172,12 +172,8 @@ export class AuthController {
       await this.logoutUseCase.execute(command);
     }
 
-    response.clearCookie(REFRESH_TOKEN_COOKIE, {
-      path: '/api/v1/auth',
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-    });
+    const cookieOptions = this.buildRefreshCookieOptions();
+    response.clearCookie(REFRESH_TOKEN_COOKIE, cookieOptions);
 
     return new LogoutResponse();
   }
@@ -262,16 +258,33 @@ export class AuthController {
     return typeof token === 'string' && token.length > 0 ? token : null;
   }
 
+  private buildRefreshCookieOptions(): {
+    httpOnly: true;
+    secure: boolean;
+    sameSite: 'lax' | 'none' | 'strict';
+    path: string;
+  } {
+    const rawSameSite = (process.env.COOKIE_SAME_SITE ?? 'lax').toLowerCase();
+    const sameSite: 'lax' | 'none' | 'strict' =
+      rawSameSite === 'none' || rawSameSite === 'strict' ? rawSameSite : 'lax';
+    const secure =
+      sameSite === 'none' || process.env.NODE_ENV === 'production';
+
+    return {
+      httpOnly: true,
+      secure,
+      sameSite,
+      path: '/api/v1/auth',
+    };
+  }
+
   private setRefreshTokenCookie(
     response: Response,
     token: string,
     expiresAt: Date,
   ): void {
     response.cookie(REFRESH_TOKEN_COOKIE, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/api/v1/auth',
+      ...this.buildRefreshCookieOptions(),
       expires: expiresAt,
     });
   }

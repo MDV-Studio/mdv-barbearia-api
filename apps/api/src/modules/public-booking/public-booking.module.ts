@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MessagingModule } from '../messaging/messaging.module';
 import { SchedulingModule } from '../scheduling/scheduling.module';
 import { CreatePublicBookingUseCase } from './application/use-cases/create-public-booking.use-case';
+import { GetPublicAvailabilityDaysUseCase } from './application/use-cases/get-public-availability-days.use-case';
 import { GetPublicAvailabilityUseCase } from './application/use-cases/get-public-availability.use-case';
 import { GetPublicBookingStatusUseCase } from './application/use-cases/get-public-booking-status.use-case';
 import { GetPublicQuoteUseCase } from './application/use-cases/get-public-quote.use-case';
@@ -39,6 +40,7 @@ import { PublicBookingController } from './presentation/http/controllers/public-
     ResolvePublicTenantUseCase,
     GetStorefrontUseCase,
     GetPublicAvailabilityUseCase,
+    GetPublicAvailabilityDaysUseCase,
     GetPublicQuoteUseCase,
     CreatePublicBookingUseCase,
     GetPublicBookingStatusUseCase,

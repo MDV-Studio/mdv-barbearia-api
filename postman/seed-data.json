@@ -1,0 +1,55 @@
+{
+  "tenant": {
+    "tenantName": "Barbearia MDV Maceió — Seed",
+    "password": "SenhaForte@123",
+    "timezone": "America/Maceio"
+  },
+  "profile": {
+    "description": "Cortes clássicos e degradê na Ponta Verde.",
+    "city": "Maceió",
+    "state": "AL",
+    "postalCode": "57035-180"
+  },
+  "settings": {
+    "defaultPrepayDiscountPercent": 10,
+    "prepayDiscountMethods": ["pix", "credit_card"],
+    "prepayDiscountPixPercent": 12,
+    "holdMinutes": 10,
+    "counterPixExpiresMinutes": 15,
+    "minNoticeMinutes": 30,
+    "maxAdvanceDays": 30,
+    "cancelDeadlineHours": 4,
+    "lateCancelPolicy": "retain_full",
+    "requirePaymentToComplete": false,
+    "commissionBase": "gross_after_discount"
+  },
+  "service": {
+    "name": "Corte Degradê",
+    "description": "Acabamento na navalha e finalização",
+    "category": "Cabelo",
+    "durationMin": 45,
+    "priceCents": 5000,
+    "prepayDiscountMode": "inherit",
+    "sortOrder": 1
+  },
+  "professional": {
+    "name": "Carlos Silva",
+    "bio": "Especialista em degradê e barba",
+    "sortOrder": 1
+  },
+  "manualBooking": {
+    "source": "manual",
+    "customer": {
+      "name": "Cliente da agenda",
+      "phoneE164": "+5582999991234",
+      "whatsappOptIn": false
+    }
+  },
+  "publicBooking": {
+    "paymentMode": "on_site",
+    "customer": {
+      "name": "Cliente do site",
+      "phoneE164": "+5582999993210"
+    }
+  }
+}
