@@ -75,4 +75,15 @@ export class WhatsappAccountPrismaRepository
     });
     return WhatsappAccountMapper.toDomain(saved);
   }
+
+  async updateBotEnabled(
+    tenantId: string,
+    botEnabled: boolean,
+  ): Promise<WhatsappAccount> {
+    const updated = await this.prisma.client.whatsappAccount.update({
+      where: { tenantId },
+      data: { botEnabled },
+    });
+    return WhatsappAccountMapper.toDomain(updated);
+  }
 }

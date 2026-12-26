@@ -22,6 +22,20 @@ export class PublicBookingPrismaRepository implements PublicBookingRepository {
     });
   }
 
+  async listActiveSlugs(): Promise<string[]> {
+    const rows = await this.prisma.client.tenant.findMany({
+      where: {
+        OR: [
+          { status: TenantStatus.active },
+          { status: TenantStatus.trial, OR: [{ trialEndsAt: null }, { trialEndsAt: { gt: new Date() } }] },
+        ],
+      },
+      orderBy: { slug: 'asc' },
+      select: { slug: true },
+    });
+    return rows.map(({ slug }) => slug);
+  }
+
   async storefront(tenant: PublicTenant) {
     const db = this.prisma.client;
     const tenantId = tenant.id;

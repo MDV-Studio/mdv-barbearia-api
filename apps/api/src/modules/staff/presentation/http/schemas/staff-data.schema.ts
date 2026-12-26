@@ -67,6 +67,13 @@ export const timeOffDataSchema = z.object({
 
 export type TimeOffData = z.infer<typeof timeOffDataSchema>;
 
+export const timeOffsListDataSchema = z.object({
+  items: z.array(timeOffDataSchema),
+  total: z.number().int().nonnegative(),
+});
+
+export type TimeOffsListData = z.infer<typeof timeOffsListDataSchema>;
+
 export const timeOffDeletedDataSchema = z.object({
   deleted: z.literal(true),
 });

@@ -1,6 +1,7 @@
-import { Injectable, type LoggerService } from '@nestjs/common';
+import { Injectable, Optional, type LoggerService } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LogLevel } from '../../domain/enums';
+import { DiscordLogService } from './discord-log.service';
 import { redactSensitiveData } from './redact-sensitive-data';
 
 const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
@@ -33,7 +34,10 @@ export class StructuredLoggerService implements LoggerService {
   private readonly environment: string;
   private readonly minPriority: number;
 
-  constructor(private readonly configService?: ConfigService) {
+  constructor(
+    private readonly configService?: ConfigService,
+    @Optional() private readonly discordLogService?: DiscordLogService,
+  ) {
     this.environment =
       this.configService?.get<string>('NODE_ENV') ??
       process.env.NODE_ENV ??
@@ -148,6 +152,24 @@ export class StructuredLoggerService implements LoggerService {
     };
 
     const line = `${JSON.stringify(entry)}\n`;
+
+    if (this.discordLogService && context !== DiscordLogService.name) {
+      this.discordLogService.enqueue({
+        level,
+        message,
+        context,
+        category: sanitizedMeta.category as 'backend' | 'http' | 'infra' | undefined,
+        correlationId: sanitizedMeta.correlationId as string | undefined,
+        tenantId: sanitizedMeta.tenantId as string | undefined,
+        userId: sanitizedMeta.userId as string | undefined,
+        method: sanitizedMeta.method as string | undefined,
+        path: sanitizedMeta.path as string | undefined,
+        statusCode: sanitizedMeta.statusCode as number | undefined,
+        durationMs: sanitizedMeta.durationMs as number | undefined,
+        errorCode: sanitizedMeta.errorCode as string | undefined,
+        stack: sanitizedMeta.stack as string | undefined,
+      });
+    }
 
     if (level === LogLevel.ERROR || level === LogLevel.FATAL) {
       process.stderr.write(line);

@@ -20,4 +20,5 @@ export interface WhatsappAccountRepository {
   findByTenantId(tenantId: string): Promise<WhatsappAccount | null>;
   findByPhoneNumberId(phoneNumberId: string): Promise<WhatsappAccount | null>;
   upsert(input: UpsertWhatsappAccountInput): Promise<WhatsappAccount>;
+  updateBotEnabled(tenantId: string, botEnabled: boolean): Promise<WhatsappAccount>;
 }

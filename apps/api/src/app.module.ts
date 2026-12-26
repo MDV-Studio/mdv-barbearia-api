@@ -3,11 +3,16 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { AuthModule } from './modules/auth/auth.module';
+import { BillingModule } from './modules/billing/billing.module';
 import { BotModule } from './modules/bot/bot.module';
+import { CashRegisterModule } from './modules/cash-register/cash-register.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { CouponsModule } from './modules/coupons/coupons.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { HealthModule } from './modules/health/health.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
+import { PaymentsModule } from './modules/payments/payments.module';
+import { PosModule } from './modules/pos/pos.module';
 import { PublicBookingModule } from './modules/public-booking/public-booking.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { SchedulingModule } from './modules/scheduling/scheduling.module';
@@ -38,6 +43,7 @@ import { HttpLoggingInterceptor } from './shared/presentation/http/interceptors'
     AuthModule,
     TenantsModule,
     CatalogModule,
+    CouponsModule,
     CustomersModule,
     StaffModule,
     SchedulingModule,
@@ -45,6 +51,10 @@ import { HttpLoggingInterceptor } from './shared/presentation/http/interceptors'
     ReportsModule,
     MessagingModule,
     BotModule,
+    PosModule,
+    CashRegisterModule,
+    PaymentsModule,
+    BillingModule,
     HealthModule,
   ],
   providers: [

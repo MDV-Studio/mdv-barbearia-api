@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MessagingModule } from '../messaging/messaging.module';
+import { PaymentsModule } from '../payments/payments.module';
 import { SchedulingModule } from '../scheduling/scheduling.module';
 import { CreatePublicBookingUseCase } from './application/use-cases/create-public-booking.use-case';
 import { GetPublicAvailabilityDaysUseCase } from './application/use-cases/get-public-availability-days.use-case';
@@ -7,10 +8,12 @@ import { GetPublicAvailabilityUseCase } from './application/use-cases/get-public
 import { GetPublicBookingStatusUseCase } from './application/use-cases/get-public-booking-status.use-case';
 import { GetPublicQuoteUseCase } from './application/use-cases/get-public-quote.use-case';
 import { GetStorefrontUseCase } from './application/use-cases/get-storefront.use-case';
+import { ListPublicSlugsUseCase } from './application/use-cases/list-public-slugs.use-case';
 import { ResolvePublicTenantUseCase } from './application/use-cases/resolve-public-tenant.use-case';
 import { RequestCustomerOtpUseCase } from './application/use-cases/request-customer-otp.use-case';
 import { VerifyCustomerOtpUseCase } from './application/use-cases/verify-customer-otp.use-case';
 import { AuthorizeCustomerUseCase } from './application/use-cases/authorize-customer.use-case';
+import { GetCustomerCancelPreviewUseCase } from './application/use-cases/get-customer-cancel-preview.use-case';
 import { BOOKING_STATUS_CREDENTIAL } from './domain/gateways/booking-status-credential.gateway';
 import { STOREFRONT_CACHE } from './domain/gateways/storefront-cache.gateway';
 import { CUSTOMER_OTP_CRYPTO } from './domain/gateways/customer-otp-crypto.gateway';
@@ -26,10 +29,16 @@ import { CustomerOtpCryptoGateway } from './infra/security/customer-otp-crypto.g
 import { CustomerOtpController } from './presentation/http/controllers/customer-otp.controller';
 import { CustomerBookingsController } from './presentation/http/controllers/customer-bookings.controller';
 import { PublicBookingController } from './presentation/http/controllers/public-booking.controller';
+import { PublicSlugsController } from './presentation/http/controllers/public-slugs.controller';
 
 @Module({
-  imports: [SchedulingModule, MessagingModule],
-  controllers: [PublicBookingController, CustomerOtpController, CustomerBookingsController],
+  imports: [SchedulingModule, MessagingModule, PaymentsModule],
+  controllers: [
+    PublicSlugsController,
+    PublicBookingController,
+    CustomerOtpController,
+    CustomerBookingsController,
+  ],
   providers: [
     { provide: PUBLIC_BOOKING_REPOSITORY, useClass: PublicBookingPrismaRepository },
     { provide: BOOKING_STATUS_CREDENTIAL, useClass: HmacBookingStatusCredentialGateway },
@@ -39,6 +48,7 @@ import { PublicBookingController } from './presentation/http/controllers/public-
     { provide: CUSTOMER_OTP_CRYPTO, useClass: CustomerOtpCryptoGateway },
     ResolvePublicTenantUseCase,
     GetStorefrontUseCase,
+    ListPublicSlugsUseCase,
     GetPublicAvailabilityUseCase,
     GetPublicAvailabilityDaysUseCase,
     GetPublicQuoteUseCase,
@@ -47,6 +57,7 @@ import { PublicBookingController } from './presentation/http/controllers/public-
     RequestCustomerOtpUseCase,
     VerifyCustomerOtpUseCase,
     AuthorizeCustomerUseCase,
+    GetCustomerCancelPreviewUseCase,
   ],
 })
 export class PublicBookingModule {}

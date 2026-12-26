@@ -267,6 +267,9 @@ export class MetaWhatsAppCloudGateway implements MessagingProvider {
               ? fromRaw
               : `+${fromRaw}`;
             const textObj = rawMessage.text as { body?: string } | undefined;
+            const imageObj = rawMessage.image as
+              | { id?: string; mime_type?: string; caption?: string }
+              | undefined;
             const interactive = rawMessage.interactive as
               | {
                   button_reply?: { id?: string; title?: string };
@@ -282,9 +285,12 @@ export class MetaWhatsAppCloudGateway implements MessagingProvider {
               waMessageId,
               fromPhoneE164,
               contactName: contactNameByWaId.get(fromRaw) ?? null,
-              text: textObj?.body ?? null,
+              text: textObj?.body ?? imageObj?.caption ?? null,
               interactiveId: reply?.id ?? null,
               interactiveTitle: reply?.title ?? null,
+              mediaId: imageObj?.id ?? null,
+              mediaMimeType: imageObj?.mime_type ?? null,
+              mediaType: imageObj?.id ? 'image' : null,
               receivedAt:
                 timestampSec > 0 ? new Date(timestampSec * 1000) : new Date(),
             });

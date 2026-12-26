@@ -28,6 +28,7 @@ import {
   TenantSlugAlreadyExistsError,
   TokenReuseDetectedError,
 } from '../../src/modules/auth/domain/errors';
+import { CommandValidationError } from '../../src/shared/domain/errors';
 import type { PasswordHasher } from '../../src/modules/auth/domain/gateways';
 import type {
   AuthUserRepository,
@@ -370,5 +371,24 @@ describe('Auth Use Cases (RF01-RF04)', () => {
         ),
       InvalidInviteError,
     );
+  });
+
+  it('rejects weak passwords in RegisterTenantCommand with specific Portuguese issues', () => {
+    for (const weak of ['123', 'abcdefgh', 'Abcdefgh', 'Abcdefg1']) {
+      assert.throws(
+        () =>
+          new RegisterTenantCommand({
+            tenantName: 'Barbearia MDV',
+            slug: 'barbearia-mdv',
+            ownerEmail: 'dono@mdv.com',
+            password: weak,
+          }),
+        (err: unknown) => {
+          assert.ok(err instanceof CommandValidationError);
+          assert.ok((err.details?.length ?? 0) > 0);
+          return true;
+        },
+      );
+    }
   });
 });

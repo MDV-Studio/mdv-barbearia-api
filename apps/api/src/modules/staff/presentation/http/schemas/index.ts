@@ -4,11 +4,13 @@ export {
   professionalsListDataSchema,
   timeOffDataSchema,
   timeOffDeletedDataSchema,
+  timeOffsListDataSchema,
   workingHoursListDataSchema,
   type ProfessionalData,
   type ProfessionalServicesListData,
   type ProfessionalsListData,
   type TimeOffData,
   type TimeOffDeletedData,
+  type TimeOffsListData,
   type WorkingHoursListData,
 } from './staff-data.schema';

@@ -23,6 +23,7 @@ import {
 import {
   CreateProfessionalCommand,
   CreateTimeOffCommand,
+  ListTimeOffsCommand,
   SetProfessionalServicesCommand,
   SetWorkingHoursCommand,
   UpdateProfessionalCommand,
@@ -32,6 +33,7 @@ import {
   CreateTimeOffUseCase,
   DeleteTimeOffUseCase,
   ListProfessionalsUseCase,
+  ListTimeOffsUseCase,
   SetProfessionalServicesUseCase,
   SetWorkingHoursUseCase,
   UpdateProfessionalUseCase,
@@ -43,6 +45,7 @@ import {
   ProfessionalsListResponse,
   TimeOffDeletedResponse,
   TimeOffResponse,
+  TimeOffsListResponse,
   WorkingHoursListResponse,
 } from '../responses';
 import type { ProfessionalData } from '../schemas';
@@ -55,6 +58,7 @@ export class ProfessionalsController {
     private readonly updateProfessionalUseCase: UpdateProfessionalUseCase,
     private readonly setProfessionalServicesUseCase: SetProfessionalServicesUseCase,
     private readonly setWorkingHoursUseCase: SetWorkingHoursUseCase,
+    private readonly listTimeOffsUseCase: ListTimeOffsUseCase,
     private readonly createTimeOffUseCase: CreateTimeOffUseCase,
     private readonly deleteTimeOffUseCase: DeleteTimeOffUseCase,
   ) {}
@@ -168,6 +172,29 @@ export class ProfessionalsController {
         endTime: item.endTime,
         breakStart: item.breakStart,
         breakEnd: item.breakEnd,
+      })),
+      total: items.length,
+    });
+  }
+
+  @Get(':id/time-off')
+  async listTimeOffs(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query() query: unknown,
+  ): Promise<TimeOffsListResponse> {
+    const command = new ListTimeOffsCommand(query);
+    const items = await this.listTimeOffsUseCase.execute(user, id, command);
+
+    return new TimeOffsListResponse({
+      items: items.map((item) => ({
+        id: item.id,
+        tenantId: item.tenantId,
+        professionalId: item.professionalId,
+        startsAt: item.startsAt.toISOString(),
+        endsAt: item.endsAt.toISOString(),
+        reason: item.reason,
+        createdAt: item.createdAt.toISOString(),
       })),
       total: items.length,
     });

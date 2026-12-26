@@ -7,10 +7,14 @@ import {
   RequirePermissions,
   Roles,
 } from '../../../../../shared/presentation/http/decorators';
-import { ConfigureWhatsappAccountCommand } from '../../../application/commands';
+import {
+  ConfigureWhatsappAccountCommand,
+  UpdateBotSettingsCommand,
+} from '../../../application/commands';
 import {
   ConfigureWhatsappAccountUseCase,
   GetWhatsappStatusUseCase,
+  UpdateBotSettingsUseCase,
 } from '../../../application/use-cases';
 import {
   WhatsappAccountResponse,
@@ -22,6 +26,7 @@ export class WhatsappAdminController {
   constructor(
     private readonly configureAccountUseCase: ConfigureWhatsappAccountUseCase,
     private readonly getStatusUseCase: GetWhatsappStatusUseCase,
+    private readonly updateBotSettingsUseCase: UpdateBotSettingsUseCase,
   ) {}
 
   @Roles(UserRole.OWNER)
@@ -50,6 +55,35 @@ export class WhatsappAdminController {
         ? saved.lastHealthCheckAt.toISOString()
         : null,
       updatedAt: saved.updatedAt.toISOString(),
+    });
+  }
+
+  @Roles(UserRole.OWNER)
+  @RequirePermissions(Permission.TENANT_MANAGE)
+  @Put('bot-settings')
+  async updateBotSettings(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: unknown,
+  ): Promise<WhatsappAccountResponse> {
+    const command = new UpdateBotSettingsCommand(body);
+    const updated = await this.updateBotSettingsUseCase.execute(
+      user.tenantId,
+      user.userId,
+      command,
+    );
+
+    return new WhatsappAccountResponse({
+      id: updated.id,
+      tenantId: updated.tenantId,
+      wabaId: updated.wabaId,
+      phoneNumberId: updated.phoneNumberId,
+      displayPhoneNumber: updated.displayPhoneNumber,
+      status: updated.status,
+      botEnabled: updated.botEnabled,
+      lastHealthCheckAt: updated.lastHealthCheckAt
+        ? updated.lastHealthCheckAt.toISOString()
+        : null,
+      updatedAt: updated.updatedAt.toISOString(),
     });
   }
 

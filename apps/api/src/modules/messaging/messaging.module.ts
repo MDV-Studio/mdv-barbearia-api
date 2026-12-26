@@ -6,6 +6,7 @@ import {
   GetWhatsappStatusUseCase,
   HandleWhatsappWebhookUseCase,
   ProcessOutboundWhatsappMessageUseCase,
+  UpdateBotSettingsUseCase,
 } from './application/use-cases';
 import {
   MESSAGING_PROVIDER,
@@ -64,6 +65,7 @@ import { WhatsappWebhookController } from './presentation/http/controllers/whats
     GetWhatsappStatusUseCase,
     HandleWhatsappWebhookUseCase,
     ProcessOutboundWhatsappMessageUseCase,
+    UpdateBotSettingsUseCase,
     WhatsappOutboundWorker,
     SendCustomerOtpUseCase,
     UpdateBookingRemindersUseCase,

@@ -8,7 +8,9 @@ import { UpdateAppointmentUseCase } from '../../../../scheduling/application/use
 import { AppointmentDetailResponse } from '../../../../scheduling/presentation/http/responses/appointment-detail.response';
 import { RescheduleCustomerBookingCommand } from '../../../application/commands/reschedule-customer-booking.command';
 import { AuthorizeCustomerUseCase } from '../../../application/use-cases/authorize-customer.use-case';
+import { GetCustomerCancelPreviewUseCase } from '../../../application/use-cases/get-customer-cancel-preview.use-case';
 import { CustomerBookingsListResponse } from '../responses/customer-bookings-list.response';
+import { CustomerCancelPreviewResponse } from '../responses/customer-cancel-preview.response';
 
 @Public()
 @Controller('public/:slug/my-bookings')
@@ -16,6 +18,7 @@ export class CustomerBookingsController {
   constructor(
     private readonly authorize: AuthorizeCustomerUseCase,
     private readonly listAppointments: ListCustomerAppointmentsUseCase,
+    private readonly cancelPreviewUseCase: GetCustomerCancelPreviewUseCase,
     private readonly updateAppointment: UpdateAppointmentUseCase,
     private readonly reminders: UpdateBookingRemindersUseCase,
   ) {}
@@ -25,6 +28,19 @@ export class CustomerBookingsController {
   async list(@Param('slug') slug: string, @Headers('authorization') authorization?: string) {
     const { tenantId, customerId } = await this.authorize.execute(slug, authorization);
     return new CustomerBookingsListResponse(await this.listAppointments.execute(tenantId, customerId));
+  }
+
+  @Get(':id/cancel-preview')
+  @Header('Cache-Control', 'no-store')
+  async cancelPreview(
+    @Param('slug') slug: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('authorization') authorization?: string,
+  ) {
+    const { tenantId, customerId } = await this.authorize.execute(slug, authorization);
+    return new CustomerCancelPreviewResponse(
+      await this.cancelPreviewUseCase.execute(slug, tenantId, customerId, id),
+    );
   }
 
   @Patch(':id/reschedule')

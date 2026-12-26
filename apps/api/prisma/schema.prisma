@@ -217,6 +217,7 @@ model Tenant {
   messageTemplates     MessageTemplate[]
   messageLogs          MessageLog[]
   botSessions          BotSession[]
+  coupons              Coupon[]
 
   @@map("tenants")
 }
@@ -596,15 +597,18 @@ model PosFeeRule {
 }
 
 model ExternalBankAccount {
-  id           String     @id @default(uuid()) @db.Uuid
-  tenantId     String     @map("tenant_id") @db.Uuid
-  label        String
-  bankName     String     @map("bank_name")
-  pixKeyType   PixKeyType @map("pix_key_type")
-  pixKeyMasked String     @map("pix_key_masked")
-  active       Boolean    @default(true)
-  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz()
+  id              String     @id @default(uuid()) @db.Uuid
+  tenantId        String     @map("tenant_id") @db.Uuid
+  label           String
+  bankName        String     @map("bank_name")
+  pixKeyType      PixKeyType @map("pix_key_type")
+  pixKeyMasked    String     @map("pix_key_masked")
+  pixKeyEncrypted String?    @map("pix_key_encrypted")
+  beneficiaryName String?    @map("beneficiary_name")
+  beneficiaryCity String?    @map("beneficiary_city")
+  active          Boolean    @default(true)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz()
 
   tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   payments Payment[]
@@ -827,4 +831,30 @@ model BotSession {
   @@unique([tenantId, phoneE164])
   @@index([tenantId, handoffStatus])
   @@map("bot_sessions")
+}
+
+model Coupon {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  code               String
+  title              String?
+  color              String   @default("wine")
+  kind               String
+  value              Int
+  startsAt           DateTime @map("starts_at") @db.Timestamptz()
+  endsAt             DateTime @map("ends_at") @db.Timestamptz()
+  serviceIds         String[] @default([]) @map("service_ids")
+  maxUses            Int?     @map("max_uses")
+  uses               Int      @default(0)
+  discountGivenCents Int      @default(0) @map("discount_given_cents")
+  oncePerCustomer    Boolean  @default(true) @map("once_per_customer")
+  paused             Boolean  @default(false)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@index([tenantId, endsAt])
+  @@map("coupons")
 }

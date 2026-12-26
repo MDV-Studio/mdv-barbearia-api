@@ -1,14 +1,15 @@
 {
   "tenant": {
-    "tenantName": "Barbearia MDV Maceió — Seed",
+    "tenantName": "Barbearia Almir Barber",
     "password": "SenhaForte@123",
     "timezone": "America/Maceio"
   },
   "profile": {
-    "description": "Cortes clássicos e degradê na Ponta Verde.",
+    "description": "Barbearia clássica no Poço, Maceió. Corte, barba e cuidado sem pressa.",
+    "address": "R. Cap. Marinho Falcão, 125 - Poço",
     "city": "Maceió",
     "state": "AL",
-    "postalCode": "57035-180"
+    "postalCode": "57025-260"
   },
   "settings": {
     "defaultPrepayDiscountPercent": 10,

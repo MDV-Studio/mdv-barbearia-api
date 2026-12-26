@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UnauthorizedError } from '../../../../shared/domain/errors';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../../shared/domain/ports';
 import {
@@ -45,6 +46,8 @@ export class HandleWhatsappWebhookUseCase {
     private readonly inboundDispatcher: WhatsappInboundDispatcher,
     @Inject(WHATSAPP_OUTBOUND_QUEUE)
     private readonly outboundQueue: WhatsappOutboundQueueGateway,
+    @Optional()
+    private readonly eventEmitter?: EventEmitter2,
   ) {}
 
   async execute(
@@ -139,6 +142,25 @@ export class HandleWhatsappWebhookUseCase {
           phoneE164: inbound.fromPhoneE164,
           body: 'Você não receberá mais mensagens automáticas desta barbearia. Quando quiser agendar novamente, basta enviar uma mensagem por aqui.',
           idempotencyKey: `optout-ack:${inbound.waMessageId}`,
+        });
+      } else if (inbound.mediaType === 'image' && inbound.mediaId) {
+        await this.outboundQueue.enqueue({
+          kind: 'text',
+          tenantId: account.tenantId,
+          phoneE164: inbound.fromPhoneE164,
+          body: 'Recebemos a imagem do seu comprovante Pix! Estamos analisando e nossa equipe confirmará no sistema em instantes.',
+          idempotencyKey: `receipt-ack:${inbound.waMessageId}`,
+        });
+        this.eventEmitter?.emit('whatsapp.pix_receipt_received', {
+          tenantId: account.tenantId,
+          phoneNumberId: inbound.phoneNumberId,
+          fromPhoneE164: inbound.fromPhoneE164,
+          contactName: inbound.contactName,
+          waMessageId: inbound.waMessageId,
+          mediaId: inbound.mediaId,
+          mimeType: inbound.mediaMimeType ?? 'image/jpeg',
+          caption: inbound.text,
+          receivedAt: inbound.receivedAt.toISOString(),
         });
       } else if (account.botEnabled) {
         await this.inboundDispatcher.dispatch({

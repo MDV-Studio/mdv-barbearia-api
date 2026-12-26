@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { BaseCommand } from '../../../../shared/application/commands';
+import { strongPasswordSchema } from './strong-password.schema';
 
 export const acceptUserInviteCommandSchema = z
   .object({
-    inviteToken: z.string().min(20),
-    password: z.string().min(8).max(128),
+    inviteToken: z.string().min(20, 'Token de convite inválido.'),
+    password: strongPasswordSchema,
   })
   .strict();
 

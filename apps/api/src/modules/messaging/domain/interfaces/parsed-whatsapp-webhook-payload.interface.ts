@@ -8,6 +8,9 @@ export interface ParsedWhatsappInboundMessage {
   text: string | null;
   interactiveId: string | null;
   interactiveTitle: string | null;
+  mediaId?: string | null;
+  mediaMimeType?: string | null;
+  mediaType?: 'image' | 'document' | null;
   receivedAt: Date;
 }
 

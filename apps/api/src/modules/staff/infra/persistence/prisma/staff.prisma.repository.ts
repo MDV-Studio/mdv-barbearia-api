@@ -166,11 +166,14 @@ export class StaffPrismaRepository implements StaffRepository {
   async listTimeOffs(
     tenantId: string,
     professionalId: string,
+    range?: { from?: Date; to?: Date },
   ): Promise<TimeOffEntry[]> {
     const rows = await this.prisma.client.timeOff.findMany({
       where: {
         tenantId,
         professionalId,
+        ...(range?.from ? { endsAt: { gt: range.from } } : {}),
+        ...(range?.to ? { startsAt: { lt: range.to } } : {}),
       },
       orderBy: { startsAt: 'asc' },
     });

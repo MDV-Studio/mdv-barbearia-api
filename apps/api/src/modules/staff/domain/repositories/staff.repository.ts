@@ -74,6 +74,7 @@ export interface StaffRepository {
   listTimeOffs(
     tenantId: string,
     professionalId: string,
+    range?: { from?: Date; to?: Date },
   ): Promise<TimeOffEntry[]>;
   createTimeOff(input: CreateTimeOffRecordInput): Promise<TimeOffEntry>;
   deleteTimeOff(
